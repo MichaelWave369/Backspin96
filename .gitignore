@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.openai/
+*.wav
+*.mp3
+*.webm
+*.flac
+*.ogg
+*.m4a
+*.opus
+*.log
+.env*
+.DS_Store

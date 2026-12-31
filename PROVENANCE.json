@@ -1,0 +1,484 @@
+{
+  "format": "backspin96.provenance.v1",
+  "repository": "https://github.com/MichaelWave369/MoreBounceLabs",
+  "snapshot": "628bfa2748a29b5f243e37cf7936bbb5fbf96ff5",
+  "uploadCommit": "4bd42e82ee85261b2b4eadcd9d31b2f9876136bd",
+  "path": "vendor/backspin96-source.zip",
+  "gitBlob": "b71dd28b569ada809e9f9f06c8a66b5d0251b4cf",
+  "sha256": "0653316cf3e6a8f331d56089d6d79916b3543497519a4b3fb1d911d06bb5bd6e",
+  "archiveRoot": "Backspin96_Library_Reliability_Recovery_Phase6A3_v1.5.0",
+  "license": "MIT",
+  "notice": "classic/LICENSE",
+  "extraction": "Strip the archive root and prefix classic/. All included bytes unchanged. Exclude host wrapper, posters, private media, build scaffolding and unnecessary archival output.",
+  "newWork": "Root MIT LICENSE applies to the new independent release. User imports remain outside the grant.",
+  "members": [
+    {
+      "path": ".gitignore",
+      "bytes": 50,
+      "sha256": "ef324d9242b0aca1ebf0b89a6f74b913cc78d684dd0e83b0306fc95870f8be29",
+      "included": false
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 1093,
+      "sha256": "128e68bdf02256d6da05ba7dabf0956716a3628add6e616e28905710d60821c2",
+      "included": true
+    },
+    {
+      "path": "README.md",
+      "bytes": 6113,
+      "sha256": "3da9c5e2fcd5359cd4f1d34a935a093ae51e825b04f1494aad54c37082cfa701",
+      "included": true
+    },
+    {
+      "path": "SHA256SUMS.txt",
+      "bytes": 7174,
+      "sha256": "0a963740a6cf42af3e4dd32839916eb324fbc404218d7c8574c1d14497a87e79",
+      "included": false
+    },
+    {
+      "path": "analysis/bpm-core.js",
+      "bytes": 3322,
+      "sha256": "70a5b4579277de3c911715775553efa4ac07ab36a0d4de081c0c58d919244f37",
+      "included": true
+    },
+    {
+      "path": "analysis/bpm-worker.js",
+      "bytes": 400,
+      "sha256": "b6f9e4ce2cf7e76d2fde6a5214dc011d37a9d28a4d6fb86d0d3142e4ecb95cc4",
+      "included": true
+    },
+    {
+      "path": "app.js",
+      "bytes": 50203,
+      "sha256": "f52ef845844a3cf834fe4c3b62586cab5a623bfa039078b154fdce20f1ae2e16",
+      "included": true
+    },
+    {
+      "path": "audio/backspin-processor.js",
+      "bytes": 18607,
+      "sha256": "824b812a0b9c2ab04df02675304388f0f47453903e31781063dc4dd98e0fb3b3",
+      "included": true
+    },
+    {
+      "path": "audio/engine.js",
+      "bytes": 39045,
+      "sha256": "f4997a500fb09a13db54e3a449891222dac7c322e1cc774db17860f234ee6156",
+      "included": true
+    },
+    {
+      "path": "audio/mixer-law.js",
+      "bytes": 1353,
+      "sha256": "8534736b4ac5d71079a9400c838c02e27f7a68eb695b2bf30a15beeaad1d7700",
+      "included": true
+    },
+    {
+      "path": "audio/protocol.js",
+      "bytes": 771,
+      "sha256": "48bf987d9c1190484e776690aed9fd9406125a69c22c3f6c11d69b1a9402d556",
+      "included": true
+    },
+    {
+      "path": "audio/region-gate.js",
+      "bytes": 1930,
+      "sha256": "b3b6b29e2bfcaf0d8876438d29bd8575133c9b42b48ba54145de6a14595a44e1",
+      "included": true
+    },
+    {
+      "path": "audio/track-provider.js",
+      "bytes": 5914,
+      "sha256": "788d7786199f27a6a9b30ad916a0a3f2d0b3538e329b939fa5ae5efb5059e356",
+      "included": true
+    },
+    {
+      "path": "docs/AUTOMATED_TEST_OUTPUT.txt",
+      "bytes": 2403,
+      "sha256": "ed2abfa809e6faf07c17deb327f98fa043260e519cd40e7e06811b7dde5fe4dd",
+      "included": false
+    },
+    {
+      "path": "docs/BROWSER_PROOF_CHECKLIST.md",
+      "bytes": 1536,
+      "sha256": "d924cddfc878b6a0584eeb943459c82f40ff51dae2cd93294f98c2223c429939",
+      "included": false
+    },
+    {
+      "path": "docs/CORE_INTEGRITY.md",
+      "bytes": 1978,
+      "sha256": "7403c7f355af9c7d458fcb89fe4445687f643a7b58500f943083e9c0150a205d",
+      "included": false
+    },
+    {
+      "path": "docs/CORE_INTEGRITY_5C2.md",
+      "bytes": 862,
+      "sha256": "66e0bd612a90c06db9afe7fc9c398c596a4eb73b3e63f1ea9c42df1f51989cf9",
+      "included": false
+    },
+    {
+      "path": "docs/CORE_INTEGRITY_5C3.md",
+      "bytes": 1203,
+      "sha256": "f5c14cfb1f5d2bf0ca0d6bd88db62a3a2e3e056b25e9843b0b102ab39cd09282",
+      "included": false
+    },
+    {
+      "path": "docs/CORE_INTEGRITY_5D1A.md",
+      "bytes": 1024,
+      "sha256": "9232d7c42fe8768b211beb46a9223bed43c66ab6ffe1929fdc068af1bc0669bf",
+      "included": false
+    },
+    {
+      "path": "docs/CORE_INTEGRITY_5D3.md",
+      "bytes": 1151,
+      "sha256": "239c60b1c313decbbc421de49a37b29e409bb6be62d327dfe622ff55f2f81945",
+      "included": false
+    },
+    {
+      "path": "docs/CORE_INTEGRITY_6A1.md",
+      "bytes": 396,
+      "sha256": "a83fd14d91ca13b87d06eeddcb17cb011a539a8f6271e68d7a332699226bbed2",
+      "included": false
+    },
+    {
+      "path": "docs/CORE_INTEGRITY_6A2.md",
+      "bytes": 411,
+      "sha256": "8ffe3f05a8845c566df28aa1ce0b4f69f02d985acd38f64078bfae8786f2dbd5",
+      "included": false
+    },
+    {
+      "path": "docs/CORE_INTEGRITY_6A3.md",
+      "bytes": 516,
+      "sha256": "8941383f39f450eb9ffb58308026c92ff70e22a9c66eea997ee9e1e4c58e4795",
+      "included": false
+    },
+    {
+      "path": "docs/FILE_MANIFEST.txt",
+      "bytes": 2107,
+      "sha256": "8347817cb7ff9ecd06ae847989a05c88c5a344660f05f2fcbb16ab340591f61e",
+      "included": false
+    },
+    {
+      "path": "docs/JS_SYNTAX_CHECK.txt",
+      "bytes": 759,
+      "sha256": "39dbd10205856a2e3b595a41eaaf3a6a8b6096f54f90cdddca3412d84345e71c",
+      "included": false
+    },
+    {
+      "path": "docs/PHASE3_PERFORMANCE_DECK.md",
+      "bytes": 3147,
+      "sha256": "84eb607938d12d263bed11eab60fe5694d12220b35cd4eb68f92b0c51be15568",
+      "included": false
+    },
+    {
+      "path": "docs/PHASE5A_CRT_SHELL.md",
+      "bytes": 1725,
+      "sha256": "c54e8f979d8948b95a3c67ca602642d37715ec48df20408748ce8e732f07f9c6",
+      "included": false
+    },
+    {
+      "path": "docs/PHASE5A_CRT_SHELL_PREVIEW.png",
+      "bytes": 1200371,
+      "sha256": "78c74ed45a0364c070ea74a5d3329ed9e1520207639ff727741d74fd54909367",
+      "included": false
+    },
+    {
+      "path": "docs/PHASE5B_TACTILE_HARDWARE.md",
+      "bytes": 2622,
+      "sha256": "7948e1d69cdd23d0d30165b05bc9f0930142651559db7835aacf9e2aea7882ca",
+      "included": false
+    },
+    {
+      "path": "docs/PHASE5C1_BOOTH_RECOMPOSITION.md",
+      "bytes": 768,
+      "sha256": "9d14ec6f96a8ee7dec1710d342b17d5a3936addc05f4d43555a4878d51ef4e11",
+      "included": false
+    },
+    {
+      "path": "docs/PHASE5C2_WAREHOUSE_LAYOUT_REPAIR.md",
+      "bytes": 887,
+      "sha256": "a1f0b47148e95ac76282d8b4416f9969fd38cf67994cf9e98d829030fbe9ac48",
+      "included": false
+    },
+    {
+      "path": "docs/PHASE5C3_CINEMATIC_WAREHOUSE.md",
+      "bytes": 918,
+      "sha256": "e15e1b6dcfd1956b98f0355d8e5c9f6aca7d01eb96c19d79416db36e73a29989",
+      "included": false
+    },
+    {
+      "path": "docs/PHASE5D1A_PROP_VISIBILITY_REPAIR.md",
+      "bytes": 680,
+      "sha256": "877eebf9f1d4e97f85f6db975af77336d39d5fe3bac3ebea89109db9e62c3291",
+      "included": false
+    },
+    {
+      "path": "docs/PHASE5D1B_PROP_ANCHORING.md",
+      "bytes": 681,
+      "sha256": "fcae1ffaba1b36a5c698a4cf77830437eedc6d40da881f1315b21d13e4adee22",
+      "included": false
+    },
+    {
+      "path": "docs/PHASE5D1C_LAB_STATE_HERO_PROP_LOCK.md",
+      "bytes": 755,
+      "sha256": "9c80bb77d13208b9821cd426d502a1a2586dd19f636a43920c0097c0fd210276",
+      "included": false
+    },
+    {
+      "path": "docs/PHASE5D1_REACTIVE_WAREHOUSE.md",
+      "bytes": 837,
+      "sha256": "a59b44714ef83880da900c9991a0dc59f1e6038071c425a62084175c761f07fd",
+      "included": false
+    },
+    {
+      "path": "docs/PHASE5D2_MATERIAL_CRT_POLISH.md",
+      "bytes": 771,
+      "sha256": "c45aa9a91a6f8594a274fa6435693e7b98bedc744723b5e3f9a3d442b55ec749",
+      "included": true
+    },
+    {
+      "path": "docs/PHASE5D3A_SPEAKER_STACK_SEPARATION.md",
+      "bytes": 623,
+      "sha256": "f26671deb1eeb833411ff33ce0f282cc6923403618a3e485ae84c975d1451340",
+      "included": false
+    },
+    {
+      "path": "docs/PHASE5D3_REACTIVE_BOOTH_LIFE.md",
+      "bytes": 834,
+      "sha256": "1bbe791833be2fdd1eeeb2d7a758a5ae7389a25bdf557cbf97f5d7abe1923534",
+      "included": true
+    },
+    {
+      "path": "docs/PHASE6A1_SUNO_CRATE_BRIDGE.md",
+      "bytes": 823,
+      "sha256": "5ad25be11c14d4bbacc454222e33496890eca6e2f32f26929b4a04775bc9ebd0",
+      "included": false
+    },
+    {
+      "path": "docs/PHASE6A2_SMART_CRATES_AUTOMIX_QUEUE.md",
+      "bytes": 955,
+      "sha256": "1e74b7f5883935957c6e7bdb1066cc8540c933d2cff27cf0fce88c0dc446dad0",
+      "included": false
+    },
+    {
+      "path": "docs/PHASE6A3_LIBRARY_RELIABILITY_RECOVERY.md",
+      "bytes": 763,
+      "sha256": "4d526dab3cc215166a65526799c424bd9d054861fa9937d2bff8d65ae65827ee",
+      "included": false
+    },
+    {
+      "path": "docs/STATIC_SERVER_CHECK.txt",
+      "bytes": 341,
+      "sha256": "234414a0e08990d49ae595d350f92db17cf918aadefd7a836c3ae05029126c87",
+      "included": false
+    },
+    {
+      "path": "docs/TEST_REPORT.md",
+      "bytes": 504,
+      "sha256": "4fcaf3495f45ae44735fcfcb72cd91a764fae04ceb8bd22d794aeea8e0c6f050",
+      "included": false
+    },
+    {
+      "path": "index.html",
+      "bytes": 58660,
+      "sha256": "aa96e205897b93d807ebe3325145973d94df16639a12ccbad0e225a4857b0eaf",
+      "included": true
+    },
+    {
+      "path": "library/library-reliability.js",
+      "bytes": 5563,
+      "sha256": "48716949cef7c6f4ac1c8290d720cb38d015d496c606770a66af6fe29ffd2d39",
+      "included": true
+    },
+    {
+      "path": "library/suno-crate-bridge.js",
+      "bytes": 58665,
+      "sha256": "2b6881963ebf9e94b7aed52877f194240b533c568ccdd1da3739b2a4c9463995",
+      "included": true
+    },
+    {
+      "path": "package.json",
+      "bytes": 364,
+      "sha256": "5129487e54a5d9edbae4ddb66232bb62077ccc5631746903d80cb2039d4600fe",
+      "included": false
+    },
+    {
+      "path": "performance/automix.js",
+      "bytes": 720,
+      "sha256": "4e093c15b7b7949f5221a3e64d5ed1a5d4137733d905c7b5a721c236f512df11",
+      "included": true
+    },
+    {
+      "path": "performance/tempo.js",
+      "bytes": 6460,
+      "sha256": "625ccf38d66e536c44e0a75fe5aa2330d838a5fee5a71dddea8d3c5ba6f672a4",
+      "included": true
+    },
+    {
+      "path": "serve.py",
+      "bytes": 1175,
+      "sha256": "fabafdc766b103ae5756671f2ea97767dd048a2a2024ce714c327b471b644038",
+      "included": false
+    },
+    {
+      "path": "styles.css",
+      "bytes": 26767,
+      "sha256": "169e3a8e5fb2f2f3a2d7935a69b794ec1b53f6b90bac08011718bca8502342a4",
+      "included": true
+    },
+    {
+      "path": "styles/booth-composition.css",
+      "bytes": 11089,
+      "sha256": "553fe424bdaa82b6c3bd8d9fef843c77fec17caadfd6ffa114f21bd2836f909c",
+      "included": true
+    },
+    {
+      "path": "styles/cinematic-warehouse.css",
+      "bytes": 19245,
+      "sha256": "378fc52e8dda4ade833ecb1d44dc55521339da46d575c6bd7eb61b7f9757e283",
+      "included": true
+    },
+    {
+      "path": "styles/crt.css",
+      "bytes": 22840,
+      "sha256": "96014715ef6daeaa1cbbca3e4543257a9ad25717ca37b868508ea737c23b3623",
+      "included": true
+    },
+    {
+      "path": "styles/hardware.css",
+      "bytes": 12170,
+      "sha256": "6e9553402fab4c499179d7b7cb1751425537552777046365a7ccd4145271f3df",
+      "included": true
+    },
+    {
+      "path": "styles/library-reliability.css",
+      "bytes": 3259,
+      "sha256": "b5c9d04190a11c00a54bd4c2fd33f372451a4d45eec2db8d727aee305ec915aa",
+      "included": true
+    },
+    {
+      "path": "styles/prop-visibility-repair.css",
+      "bytes": 10382,
+      "sha256": "db4badfd8709ce527cf2c265193e77062bc6a3730b608ecdfeaca8f860ba1a6c",
+      "included": true
+    },
+    {
+      "path": "styles/reactive-booth-life.css",
+      "bytes": 7786,
+      "sha256": "e574772a30e56e96e205b608e3d3ed6f4342196423c7f3b837b547d60c692882",
+      "included": true
+    },
+    {
+      "path": "styles/smart-crates.css",
+      "bytes": 4605,
+      "sha256": "2f000276e5dd1dda789fd382c2674d9b25d3fa35ed63269835114de0f300fc10",
+      "included": true
+    },
+    {
+      "path": "styles/speaker-stack-separation.css",
+      "bytes": 2789,
+      "sha256": "de31198cb64484ba5ef6db648722f481a380c8766f5a19199b3411f142c396f9",
+      "included": true
+    },
+    {
+      "path": "styles/suno-crate.css",
+      "bytes": 5472,
+      "sha256": "dd1679ca6fe8fb583cda4affc22f975d3bdddb36d26289941ab7f23231754c7b",
+      "included": true
+    },
+    {
+      "path": "styles/warehouse-props-reactive.css",
+      "bytes": 14989,
+      "sha256": "646eef4b7dd692b8c25e61d95121a218b964e1312dc5b6cf5c0baf1504fcade0",
+      "included": true
+    },
+    {
+      "path": "styles/warehouse-room.css",
+      "bytes": 13471,
+      "sha256": "3873722f1427e0ae13cdf17fa017207cfe4442f4b6e1e4455ad93bc7f795a802",
+      "included": true
+    },
+    {
+      "path": "tests/run-tests.mjs",
+      "bytes": 43410,
+      "sha256": "e24b27fb754e1b3dc41ab1743b4217b315e8d3f244b3dfd29b5507690f192877",
+      "included": true
+    },
+    {
+      "path": "visual/stress-scene.js",
+      "bytes": 7095,
+      "sha256": "f89a997f89a47bbe5ad77d4602844b682b4acec5de0e3237a28f6cd89e9d0271",
+      "included": true
+    },
+    {
+      "path": "visual/waveform-view.js",
+      "bytes": 11742,
+      "sha256": "3a8911fc84d5c0a8179c8b96832452972f16fe2aa09ddd70231ba990125c72ad",
+      "included": true
+    },
+    {
+      "path": "world/booth/booth-composition.js",
+      "bytes": 3842,
+      "sha256": "44b5df4d25b34c17419083a44f15b26515b9649282a26f01c53581f55daf42f4",
+      "included": true
+    },
+    {
+      "path": "world/booth/framing-controller.js",
+      "bytes": 1771,
+      "sha256": "f5e003aa36e35d64c73f0fc10261263995009e0f0bc4096394cb49dcda24baae",
+      "included": true
+    },
+    {
+      "path": "world/crt/crt-shell.js",
+      "bytes": 7698,
+      "sha256": "eb7ee9fa947333f3464ab6b71db3e244342b79e36c36692b04e442799045ee02",
+      "included": true
+    },
+    {
+      "path": "world/crt/performance-monitor.js",
+      "bytes": 4649,
+      "sha256": "39c0886c53d02278ca048d4069735f4db23a47dcbcfe80f6574e0b4854728fe3",
+      "included": true
+    },
+    {
+      "path": "world/crt/source-router.js",
+      "bytes": 4286,
+      "sha256": "ee28eb7a581f40efd8fe5ae730eb6592e44be188f2b15f85ab2a6824918ea35f",
+      "included": true
+    },
+    {
+      "path": "world/hardware/hardware-surface.js",
+      "bytes": 8063,
+      "sha256": "d1dd182c5295d9ad5226723bd69861140ff5f0ddc83cb08abb1bf18e3706582f",
+      "included": true
+    },
+    {
+      "path": "world/lab/diagnostics-drawer.js",
+      "bytes": 4903,
+      "sha256": "f2a5b7927ac2b8f0630375f0dcd78df2576d2952fdc955d9aa0983f49cbcd024",
+      "included": true
+    },
+    {
+      "path": "world/quality-manager.js",
+      "bytes": 3523,
+      "sha256": "d6c60bde2007b0ea7964b887e086f6964cb288e62066e7ad0f36ba24b69db4fc",
+      "included": true
+    },
+    {
+      "path": "world/view-mode-controller.js",
+      "bytes": 3845,
+      "sha256": "10e96c67ab39239c25720d724af361a23975e60fa5992ac780830d9bc6143fe3",
+      "included": true
+    },
+    {
+      "path": "world/visual-state-bridge.js",
+      "bytes": 5000,
+      "sha256": "ef07d1d5db921208430b5fbbd7db0e13c1508bc5fa480e03bae6f283ff1f075a",
+      "included": true
+    },
+    {
+      "path": "world/world-controller.js",
+      "bytes": 2883,
+      "sha256": "df422d7597dc9825ce70e0c76b1f98bf3f8b3843eeb71826519569f796978d50",
+      "included": true
+    }
+  ]
+}

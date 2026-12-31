@@ -1,0 +1,208 @@
+
+:root{
+  --reactive-a: 0;
+  --reactive-b: 0;
+  --reactive-master: 0;
+  --warm-practical: 0;
+}
+
+/* Close lab by default in performance mood and keep booth lower props clear in Rig mode. */
+body[data-booth-mode="booth"] .diagnostics-drawer:not(.is-open){box-shadow: inset 0 1px #ffffff08;}
+body[data-booth-frame=rig] .record-crate,
+body[data-booth-frame=rig] .flyer-fan,
+body[data-booth-frame=rig] .headphones-prop,
+body[data-booth-frame=rig] .cassette-prop,
+body[data-booth-frame=rig] .desk-clutter-tag{opacity:.25; transform:scale(.9)}
+body[data-booth-frame=rig] .practical-lamp{opacity:.42}
+
+/* Crates / sleeves */
+.record-crate{
+  position:absolute; bottom:1.2%; width:138px; height:125px; z-index:0;
+  border:3px solid #3a2d34; border-radius:4px;
+  background:linear-gradient(180deg,#1f181d,#0a080b 65%,#050406), repeating-linear-gradient(90deg,#ffffff10 0 1px,transparent 1px 22px);
+  box-shadow:0 18px 34px #000c, inset 0 0 30px #000, inset 0 1px #ffffff12;
+  transform:perspective(700px) rotateX(18deg);
+}
+.crate-left{ left:1.8%; transform:perspective(700px) rotateX(18deg) rotate(-3deg); }
+.crate-right{ right:1.8%; transform:perspective(700px) rotateX(18deg) rotate(3deg); }
+.record-crate:before{content:""; position:absolute; inset:6px; border:1px solid #ffffff0c; pointer-events:none}
+.crate-label{
+  position:absolute; left:9px; bottom:9px; padding:6px 7px; border:1px solid #b48221aa; background:#1c1204d8; color:#f0c764;
+  font:900 10px/1.02 ui-monospace, monospace; letter-spacing:.05em; text-transform:uppercase; box-shadow:0 6px 14px #000;
+}
+.record-crate .sleeve{
+  position:absolute; bottom:44px; width:60px; height:76px; padding:5px; display:flex; align-items:flex-end;
+  font:900 9px/1.04 ui-monospace, monospace; letter-spacing:.04em; text-transform:uppercase;
+  color:#fff; border:1px solid #ffffff24; box-shadow:0 8px 16px #0009; transform-origin:bottom center;
+}
+.record-crate .sleeve-a{ left:12px; background:linear-gradient(180deg,#251229,#09070d); color:#ffe269; transform:rotate(-8deg); }
+.record-crate .sleeve-b{ left:42px; background:linear-gradient(180deg,#10162f,#05070c); color:#73f3ff; transform:rotate(4deg); }
+.record-crate .sleeve-c{ left:74px; background:linear-gradient(180deg,#31131d,#080508); color:#ff7ca3; transform:rotate(10deg); }
+
+/* Flyers / tapes / tags */
+.flyer-fan{ position:absolute; left:43%; bottom:0.8%; width:245px; height:92px; z-index:0; pointer-events:none; }
+.flyer{ position:absolute; bottom:0; width:72px; height:90px; padding:8px 6px; border:1px solid #ffffff20; box-shadow:0 12px 18px #000b; font:900 10px/1.05 ui-monospace, monospace; text-transform:uppercase; }
+.flyer-1{ left:0; background:#11120b; color:#c5ff53; transform:rotate(-12deg); }
+.flyer-2{ left:48px; background:#19111b; color:#ff91b7; transform:rotate(-3deg); }
+.flyer-3{ left:103px; background:#11161a; color:#73f3ff; transform:rotate(6deg); }
+.flyer-4{ left:167px; background:#16130a; color:#f1ca67; transform:rotate(12deg); }
+.cassette-prop{ position:absolute; right:9.3%; bottom:4.8%; z-index:0; padding:7px 10px 7px 28px; background:#171218; color:#caa3d0; border:1px solid #ffffff18; font:800 8px ui-monospace, monospace; letter-spacing:.08em; transform:rotate(7deg); box-shadow:0 10px 16px #000a; }
+.cassette-prop:before,.cassette-prop:after{content:""; position:absolute; top:50%; width:7px; height:7px; margin-top:-4px; border-radius:50%; background:#070507; box-shadow:0 0 0 2px #615763 inset;}
+.cassette-prop:before{left:8px}.cassette-prop:after{left:18px}
+.desk-clutter-tag{ position:absolute; bottom:17%; padding:7px 9px; font:900 9px/1 ui-monospace, monospace; text-transform:uppercase; border:1px solid #ffffff22; box-shadow:0 10px 15px #0009; }
+.tag-left{ left:18%; background:#160f03d8; color:#ffcb56; transform:rotate(-8deg); }
+.tag-right{ right:18%; background:#220516d8; color:#ff7ad4; transform:rotate(8deg); }
+
+/* Headphones hero prop */
+.headphones-prop{ position:absolute; left:35.8%; bottom:1.5%; width:108px; height:76px; z-index:0; filter:drop-shadow(0 12px 14px #000c); transform:rotate(-18deg); pointer-events:none; }
+.headphones-prop .ear{ position:absolute; width:38px; height:48px; border:5px solid #151116; border-radius:50% 50% 45% 45%; background:radial-gradient(circle at 50% 40%,#2c212d,#050406 72%); }
+.headphones-prop .ear.left{ left:0; bottom:0; }
+.headphones-prop .ear.right{ right:0; bottom:0; }
+.headphones-prop .band{ position:absolute; left:16px; right:16px; top:-1px; height:48px; border:6px solid #1c171d; border-bottom:none; border-radius:50px 50px 0 0; box-shadow:inset 0 0 0 2px #544359; }
+
+/* Practical lamps with warm response */
+.practical-lamp{ position:absolute; bottom:22%; width:92px; height:132px; z-index:0; pointer-events:none; filter:drop-shadow(0 18px 22px #000d); }
+.lamp-left{ left:6.2%; transform:rotate(-9deg); }
+.lamp-right{ right:6.2%; transform:scaleX(-1) rotate(-9deg); }
+.practical-lamp .shade{ position:absolute; right:0; top:8px; width:58px; height:40px; background:linear-gradient(180deg,#1f1c1f,#050406 72%); border:3px solid #2d252d; border-bottom-width:6px; border-radius:50% 50% 55% 55%; transform:skewX(-14deg); }
+.practical-lamp .shade:before{content:""; position:absolute; inset:5px 7px auto 7px; height:4px; background:#ffffff10; border-radius:40px}
+.practical-lamp .bulb{ position:absolute; right:8px; top:30px; width:50px; height:50px; border-radius:50%; background:radial-gradient(circle,#fff1ca 0 16%,#ffc35d 24%,#ff8f2d 46%,transparent 70%); opacity:calc(.22 + (var(--warm-practical) / 100) * .6); box-shadow:0 0 calc(12px + (var(--warm-practical) * .22px)) calc(5px + (var(--warm-practical) * .08px)) rgba(255,173,87,.28); }
+.practical-lamp:after{ content:""; position:absolute; left:7px; top:0; width:3px; height:86px; background:#171218; border-radius:3px; transform:rotate(18deg); }
+
+/* Sticker pass on rig */
+.deck-sticker-pass{ position:absolute; inset:0; pointer-events:none; z-index:3; }
+.deck-sticker-pass .sticker{
+  position:absolute; padding:4px 6px; font:900 6px/1 ui-monospace, monospace; text-transform:uppercase; letter-spacing:.08em;
+  border:1px solid #ffffff20; box-shadow:0 7px 12px #000b; opacity:.88;
+}
+.deck-sticker-pass .sticker-a{ left:6%; bottom:4.8%; background:#161006e6; color:#f4c35b; transform:rotate(-8deg); }
+.deck-sticker-pass .sticker-b{ right:6%; bottom:4.6%; background:#220616e6; color:#ff7dd6; transform:rotate(7deg); }
+.deck-sticker-pass .sticker-c{ right:19%; bottom:5%; background:#09161ce6; color:#68eaf7; transform:rotate(-4deg); }
+.deck-sticker-pass .sticker-d{ left:20%; bottom:5.5%; background:#12130ae6; color:#cfff6f; transform:rotate(6deg); }
+
+/* Better hardware readability and lived-in edges */
+.hardware-mixer .hardware-knob-shell, .hardware-deck .hardware-knob-shell{ box-shadow:0 7px 10px #000, inset 0 0 8px #000, 0 0 0 1px #675b67; }
+.hardware-mixer .hardware-button, .hardware-deck .hardware-button, .hardware-mixer .hardware-pad, .hardware-deck .hardware-pad{ box-shadow:inset 0 1px #ffffff12, 0 3px 6px #000, 0 0 0 1px #504650; }
+.hardware-mixer .hardware-strip-label, .hardware-deck .hardware-strip-label, .hardware-deck .hardware-label, .hardware-mixer .hardware-label{ text-shadow:0 0 10px rgba(255,255,255,.08); }
+.physical-rig-frame.tactile-rig{ box-shadow:0 29px 72px #000e, inset 0 2px #ffffff17, inset 0 0 56px #000, 0 0 26px rgba(221,85,255,.05); }
+
+/* Reactive polish using CSS vars fed by visual bridge */
+body{
+  --aGlow: calc(var(--reactive-a) / 100);
+  --bGlow: calc(var(--reactive-b) / 100);
+  --mGlow: calc(var(--reactive-master) / 100);
+  --warm-practical: calc((var(--reactive-master) * .7) + 18);
+}
+.world-room .warehouse-sign.sign-left{ box-shadow:0 12px 28px #000, 0 0 calc(10px + var(--reactive-a) * .25px) rgba(75,236,255,.24); }
+.world-room .warehouse-sign.sign-right{ box-shadow:0 12px 28px #000, 0 0 calc(10px + var(--reactive-b) * .25px) rgba(255,170,70,.24); }
+.world-room .underdesk-glow{ opacity:calc(.25 + (var(--mGlow) * .55)); }
+.world-room .side-console i{ opacity:calc(.35 + (var(--mGlow) * .6)); }
+.world-room .lava-lamp i{ box-shadow:0 0 calc(12px + var(--reactive-master) * .22px) calc(2px + var(--reactive-master) * .05px) rgba(230,87,255,.40); }
+.world-room .aux-video-monitor{ box-shadow: inset 0 0 18px #000,0 9px 22px #000,0 0 calc(10px + var(--reactive-master) * .18px) rgba(184,61,227,.24); }
+.world-room .record-crate .crate-label, .world-room .flyer{ filter:saturate(calc(1 + var(--mGlow) * .28)); }
+body.deck-a-playing .crate-left, body.deck-a-playing .warehouse-sign.sign-left, body.deck-a-playing .speaker-left{ transform:translateY(-1px); }
+body.deck-b-playing .crate-right, body.deck-b-playing .warehouse-sign.sign-right, body.deck-b-playing .speaker-right{ transform:translateY(-1px); }
+body.recording-active .deck-sticker-pass .sticker-b, body.recording-active .deck-sticker-pass .sticker-d{ box-shadow:0 0 12px rgba(255,70,120,.45), 0 7px 12px #000b; }
+body.automix-active .practical-lamp .bulb{ animation:lampPulse 1.4s ease-in-out infinite; }
+@keyframes lampPulse{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.045); } }
+
+/* Default-closed lab posture makes booth cleaner on entry. */
+body[data-view-mode=booth] .diagnostics-drawer:not(.is-open){ max-height:42px; }
+body[data-view-mode=booth] .diagnostics-drawer:not(.is-open) .drawer-panels,
+body[data-view-mode=booth] .diagnostics-drawer:not(.is-open) .drawer-controls:not(.drawer-controls-top){ display:none; }
+
+/* Performance rig should feel cleaner. */
+body[data-booth-frame=rig] .world-room .warehouse-sticker,
+body[data-booth-frame=rig] .world-room .side-console,
+body[data-booth-frame=rig] .world-room .warehouse-sign,
+body[data-booth-frame=rig] .world-room .lava-lamp{ opacity:.55; }
+
+
+/* ---------- Phase 5D.1b overrides: prop anchoring and practical warmth ---------- */
+body[data-lab-open=true] .record-crate,
+body[data-lab-open=true] .flyer-fan,
+body[data-lab-open=true] .headphones-prop,
+body[data-lab-open=true] .cassette-prop,
+body[data-lab-open=true] .desk-clutter-tag{opacity:.38; filter:saturate(.7);}
+body[data-lab-open=true] .record-crate{transform:translateY(10px) scale(.94)}
+
+.record-crate{
+  bottom:8.7%; width:164px; height:150px; z-index:1;
+  box-shadow:0 20px 34px #000d, inset 0 0 30px #000, inset 0 1px #ffffff16;
+}
+.crate-left{ left:1.15%; transform:perspective(700px) rotateX(18deg) rotate(-4deg); }
+.crate-right{ right:1.15%; transform:perspective(700px) rotateX(18deg) rotate(4deg); }
+.crate-label{left:10px; bottom:10px; padding:8px 9px; font-size:11px; line-height:1.02; box-shadow:0 8px 14px #000c, 0 0 16px rgba(255,191,74,.08);}
+.record-crate .sleeve{ bottom:56px; width:68px; height:88px; padding:6px; font-size:10px; box-shadow:0 10px 18px #000a; }
+.record-crate .sleeve-a{ left:8px; }
+.record-crate .sleeve-b{ left:45px; }
+.record-crate .sleeve-c{ left:84px; }
+
+.flyer-fan{ left:37.8%; bottom:7.6%; width:310px; height:108px; z-index:1; }
+.flyer{ width:78px; height:99px; padding:10px 8px; font-size:11px; box-shadow:0 14px 18px #000b; }
+.flyer-1{ left:-4px; transform:rotate(-12deg); }
+.flyer-2{ left:56px; transform:rotate(-4deg); }
+.flyer-3{ left:122px; transform:rotate(5deg); }
+.flyer-4{ left:190px; transform:rotate(12deg); }
+
+.headphones-prop{
+  left:26.3%; bottom:9.4%; width:134px; height:92px; z-index:2;
+  filter:drop-shadow(0 14px 16px #000d); transform:rotate(-10deg);
+}
+.headphones-prop .ear{ width:42px; height:52px; border-width:6px; }
+.headphones-prop .ear.left{ left:6px; bottom:8px; }
+.headphones-prop .ear.right{ right:8px; bottom:16px; }
+.headphones-prop .band{ left:18px; right:18px; top:-4px; height:54px; border-width:7px; box-shadow:inset 0 0 0 2px #67556e; }
+.headphones-prop:after{
+  content:""; position:absolute; left:76px; top:58px; width:82px; height:3px; background:linear-gradient(90deg,#241924,#0f0b0f);
+  border-radius:999px; transform:rotate(28deg); box-shadow:0 0 0 1px #0008;
+}
+
+.cassette-prop{ right:11%; bottom:10.1%; transform:rotate(9deg); z-index:1; }
+.desk-clutter-tag{ bottom:14.6%; font-size:10px; z-index:1; }
+.tag-left{ left:17%; }
+.tag-right{ right:17%; }
+
+.practical-lamp{ bottom:9.1%; width:110px; height:166px; z-index:1; }
+.lamp-left{ left:4.6%; transform:rotate(-10deg); }
+.lamp-right{ right:4.6%; transform:scaleX(-1) rotate(-10deg); }
+.practical-lamp .shade{ width:63px; height:44px; border-width:4px; border-bottom-width:7px; }
+.practical-lamp .shade:after{ content:""; position:absolute; inset:auto 10px 6px 10px; height:3px; background:#ffffff1a; border-radius:99px; }
+.practical-lamp .bulb{ right:9px; top:34px; width:56px; height:56px; box-shadow:0 0 calc(16px + (var(--warm-practical) * .28px)) calc(7px + (var(--warm-practical) * .1px)) rgba(255,173,87,.33); }
+.practical-lamp:before{
+  content:""; position:absolute; left:-36px; bottom:-6px; width:130px; height:48px; border-radius:50%;
+  background:radial-gradient(ellipse at center, rgba(255,174,92,.25) 0, rgba(255,151,66,.14) 35%, rgba(255,128,44,.06) 58%, transparent 72%);
+  filter:blur(6px); opacity:calc(.35 + (var(--warm-practical) / 100) * .55);
+}
+.practical-lamp:after{ left:10px; top:6px; width:4px; height:100px; transform:rotate(17deg); }
+.practical-lamp .bulb:before{
+  content:""; position:absolute; left:11px; top:40px; width:26px; height:24px; background:#1a161a; border-radius:4px 4px 10px 10px; transform:rotate(-10deg);
+}
+
+.deck-sticker-pass .sticker{ font-size:7px; padding:5px 7px; box-shadow:0 10px 14px #000b; }
+.deck-sticker-pass .sticker-a{ left:5.5%; bottom:7.2%; }
+.deck-sticker-pass .sticker-b{ right:5.5%; bottom:7%; }
+.deck-sticker-pass .sticker-c{ right:18%; bottom:8%; }
+.deck-sticker-pass .sticker-d{ left:18%; bottom:8%; }
+
+.physical-rig-frame.tactile-rig:before{
+  content:""; position:absolute; left:2%; right:2%; bottom:0; height:11%; pointer-events:none;
+  background:linear-gradient(180deg,transparent,rgba(255,168,83,.045) 46%,rgba(255,108,74,.035) 100%);
+}
+.hardware-deck, .hardware-mixer{ box-shadow:0 12px 24px #0008, inset 0 1px #ffffff16, inset 0 0 24px #000; }
+.hardware-deck .hardware-button, .hardware-deck .hardware-pad,
+.hardware-mixer .hardware-button, .hardware-mixer .hardware-pad{
+  background:linear-gradient(180deg,#201b22,#09070b); color:#e8dce8; border-color:#695d68;
+}
+.hardware-deck .hardware-button.is-disabled, .hardware-deck .hardware-pad.is-disabled,
+.hardware-mixer .hardware-button.is-disabled, .hardware-mixer .hardware-pad.is-disabled{
+  opacity:.52; filter:contrast(1.08) brightness(1.08);
+}
+.hardware-mixer .hardware-knob-shell, .hardware-deck .hardware-knob-shell{ box-shadow:0 8px 10px #000, inset 0 0 10px #000, 0 0 0 1px #756a75; }
+.hardware-deck .hardware-label, .hardware-mixer .hardware-label, .hardware-strip-label{ letter-spacing:.11em; }
+
+/* keep Performance Rig cleaner even after the anchoring pass */
+body[data-booth-frame=rig] .record-crate{ bottom:7%; opacity:.18; }
+body[data-booth-frame=rig] .flyer-fan{ bottom:5.8%; opacity:.12; }
+body[data-booth-frame=rig] .headphones-prop{ opacity:.18; }
+body[data-booth-frame=rig] .practical-lamp{ opacity:.32; }

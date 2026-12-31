@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<meta content="#07050d" name="theme-color"/>
+<title>Backspin '96 — Library Reliability &amp; Recovery Phase 6A.3</title>
+<link href="./styles.css" rel="stylesheet"/>
+<link href="./styles/crt.css" rel="stylesheet"/>
+<link href="./styles/hardware.css" rel="stylesheet"/><link href="./styles/booth-composition.css" rel="stylesheet"/><link href="./styles/warehouse-room.css" rel="stylesheet"/><link href="./styles/cinematic-warehouse.css" rel="stylesheet"/><link href="./styles/warehouse-props-reactive.css" rel="stylesheet"/><link href="./styles/prop-visibility-repair.css" rel="stylesheet"/><link href="./styles/reactive-booth-life.css" rel="stylesheet"/><link href="./styles/speaker-stack-separation.css" rel="stylesheet"/><link href="./styles/suno-crate.css" rel="stylesheet"/><link href="./styles/smart-crates.css" rel="stylesheet"/><link href="./styles/library-reliability.css" rel="stylesheet"/></head>
+<body class="view-crt crt-effects-full mode-booth">
+<div aria-hidden="true" class="booth-backdrop">
+<div class="warehouse-haze haze-a"></div><div class="warehouse-haze haze-b"></div>
+<div class="neon-tube tube-cyan"></div><div class="neon-tube tube-magenta"></div>
+<div class="wall-poster poster-a"><strong>RAVE<br/>'TIL DAWN</strong><span>WAREHOUSE 1996</span></div>
+<div class="wall-poster poster-b"><strong>THE FUTURE<br/>IS NOW</strong><span>PARALLAX AUDIO</span></div>
+<div class="cable-run cable-one"></div><div class="cable-run cable-two"></div>
+</div><div aria-hidden="true" class="scanlines"></div>
+<main class="layout" id="appLayout"><section aria-label="Backspin booth status and presentation controls" class="booth-status-rail" id="boothStatusRail">
+<div class="booth-brand"><span>PARALLAX LAB / BACKSPIN RTK</span><strong>BACKSPIN '96 / LIBRARY RELIABILITY &amp; RECOVERY 6A.3</strong><small id="visualModeReason">Local library custody hardened: receipts, integrity scans, file repair, recovery manifests, queue journaling, and reversible trash.</small></div>
+<div aria-label="Presentation mode" class="booth-mode-buttons" role="group">
+<button aria-pressed="true" class="button booth-mode-button is-active" id="viewCrt">BOOTH</button>
+<button aria-pressed="false" class="button booth-mode-button" id="viewLab">LAB</button>
+<button aria-pressed="false" class="button booth-mode-button" id="viewFlat">SAFE FLAT</button>
+</div>
+<div aria-label="Booth framing" class="booth-framing-buttons" role="group">
+<button aria-pressed="true" class="button frame-button is-active" id="frameFull" title="Full Booth — Alt+Shift+1">FULL BOOTH</button>
+<button aria-pressed="false" class="button frame-button" id="frameRig" title="Performance Rig — Alt+Shift+2">PERFORMANCE RIG</button>
+</div><label class="source-select">CRT SOURCE <select id="crtSourceSelect"><option value="performance">PERFORMANCE MONITOR</option><option value="tunnel">SIGNAL TUNNEL</option><option value="health">HEALTH / STATUS</option><option value="library">CRATE LIBRARY</option></select>
+</label>
+<label class="quality-select">QUALITY
+    <select id="visualQuality"><option value="auto">AUTO PROTECT</option><option value="full">FULL CRT</option><option value="reduced">CLEAN CRT</option><option value="off">EFFECTS OFF</option></select>
+</label>
+<details class="crt-tuning"><summary>CRT</summary><div class="tuning-grid">
+<label>SCANLINES <input id="crtScanlines" max="100" min="0" type="range" value="42"/><output id="crtScanlinesValue">42%</output></label>
+<label>GLOW <input id="crtGlow" max="100" min="0" type="range" value="58"/><output id="crtGlowValue">58%</output></label>
+<label>CURVATURE <input id="crtCurvature" max="100" min="0" type="range" value="44"/><output id="crtCurvatureValue">44%</output></label>
+<label>REFLECTION <input id="crtReflection" max="100" min="0" type="range" value="30"/><output id="crtReflectionValue">30%</output></label>
+</div></details>
+<div aria-label="Compact booth health" class="booth-health-badges">
+<span class="booth-badge" data-state="idle" id="boothAudioBadge"><i></i>AUDIO <b>WAIT</b></span>
+<span class="booth-badge" data-state="ok" id="boothUnderrunBadge"><i></i>XRUN <b>0</b></span>
+<span class="booth-badge" data-state="ok" id="boothFpsBadge"><i></i>FPS <b>—</b></span>
+<span class="booth-badge" data-state="idle" id="boothRecordBadge"><i></i>REC <b>READY</b></span>
+<span class="booth-badge" data-state="ok" id="boothProtectBadge"><i></i>PROTECT <b>AUTO</b></span>
+</div>
+<button aria-controls="labDrawer" aria-expanded="false" class="button lab-drawer-button" id="labDrawerOpen">OPEN LAB</button>
+<div class="view-status"><span class="pill pill-ok" id="visualQualityPill">FULL CRT</span><small>Alt+Shift+F = Safe Flat</small></div>
+</section><section aria-label="Backspin '96 CRT booth visual shell" class="crt-world" id="crtWorld">
+<div aria-hidden="true" class="world-room"><div aria-hidden="true" class="ambient-life-layer">
+<div class="haze-band haze-a"></div><div class="haze-band haze-b"></div>
+<div class="dust-motes"><i style="--mote:1;--x:37;--y:53;--s:3"></i><i style="--mote:2;--x:74;--y:17;--s:4"></i><i style="--mote:3;--x:14;--y:70;--s:5"></i><i style="--mote:4;--x:51;--y:34;--s:2"></i><i style="--mote:5;--x:88;--y:87;--s:3"></i><i style="--mote:6;--x:28;--y:51;--s:4"></i><i style="--mote:7;--x:65;--y:15;--s:5"></i><i style="--mote:8;--x:5;--y:68;--s:2"></i><i style="--mote:9;--x:42;--y:32;--s:3"></i><i style="--mote:10;--x:79;--y:85;--s:4"></i><i style="--mote:11;--x:19;--y:49;--s:5"></i><i style="--mote:12;--x:56;--y:13;--s:2"></i><i style="--mote:13;--x:93;--y:66;--s:3"></i><i style="--mote:14;--x:33;--y:30;--s:4"></i><i style="--mote:15;--x:70;--y:83;--s:5"></i><i style="--mote:16;--x:10;--y:47;--s:2"></i><i style="--mote:17;--x:47;--y:11;--s:3"></i><i style="--mote:18;--x:84;--y:64;--s:4"></i><i style="--mote:19;--x:24;--y:28;--s:5"></i><i style="--mote:20;--x:61;--y:81;--s:2"></i><i style="--mote:21;--x:1;--y:45;--s:3"></i><i style="--mote:22;--x:38;--y:9;--s:4"></i><i style="--mote:23;--x:75;--y:62;--s:5"></i><i style="--mote:24;--x:15;--y:26;--s:2"></i></div>
+<div class="rear-led-strip"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="room-status-beacon beacon-a"></div><div class="room-status-beacon beacon-b"></div>
+</div><div class="warehouse-sticker sticker-right">PARALLAX<br/>VIDEO<br/>SYSTEMS</div><div class="warehouse-sticker sticker-left">ACID<br/>WAREHOUSE<br/>'96</div><div class="aux-video-monitor"><div><span>INPUT 2</span><strong>SIGNAL TUNNEL</strong><i></i></div><small>VISUAL AUX / NO AUDIO AUTHORITY</small></div><div class="cable-loom loom-right"><i></i><i></i><i></i></div><div class="cable-loom loom-left"><i></i><i></i><i></i></div><div class="underdesk-glow"></div><div class="desk-leg desk-leg-right"></div><div class="desk-leg desk-leg-left"></div><div class="room-shadow shadow-rig"></div><div class="room-shadow shadow-crt"></div><div class="warehouse-floor-plane"><i></i><i></i><i></i><i></i></div><div class="warehouse-ceiling-grid"><i></i><i></i><i></i><i></i><i></i></div><div class="warehouse-wall-plane"><i></i><i></i><i></i></div><div class="warehouse-brick-field"></div><div class="warehouse-truss"><i></i><i></i><i></i><i></i></div><div class="speaker-stack speaker-left"><i></i><i></i><strong>PARALLAX<br/>PA-96</strong></div><div class="speaker-stack speaker-right"><i></i><i></i><strong>PARALLAX<br/>PA-96</strong></div><div class="side-console console-left"><b>120</b><span>AFX / DELAY</span><i></i><i></i><i></i></div><div class="side-console console-right"><b>096</b><span>VOCAL / ECHO</span><i></i><i></i><i></i></div><div class="warehouse-sign sign-left"><strong>RAVE 'TIL DAWN</strong><span>WAREHOUSE 1996</span></div><div class="warehouse-sign sign-right"><strong>THE FUTURE IS NOW</strong><span>BACKSPIN / PARALLAX</span></div><div class="booth-desk-surface"></div><div class="floor-cable floor-cable-a"></div><div class="floor-cable floor-cable-b"></div>
+<div class="rack rack-left"><i></i><i></i><i></i><span>AFX-96</span></div>
+<div class="rack rack-right"><i></i><i></i><i></i><span>VOCAL ECHO</span></div>
+<div class="lava-lamp"><i></i></div>
+<div class="record-crate crate-left"><div class="crate-label">93 'TIL<br/>INFINITY</div><i class="sleeve sleeve-a">RAVE</i><i class="sleeve sleeve-b">MAYDAY '96</i><i class="sleeve sleeve-c">TECHNO<br/>IS THE<br/>ANSWER</i><span class="crate-front-badge">VINYL / CRATE A</span></div><div class="record-crate crate-right"><div class="crate-label">HARDCORE<br/>FOREVER</div><i class="sleeve sleeve-a">ACID<br/>HOUSE</i><i class="sleeve sleeve-b">RESPECT<br/>THE DJ</i><i class="sleeve sleeve-c">BIG BEAT</i><span class="crate-front-badge">VINYL / CRATE B</span></div><div class="flyer-fan"><span class="flyer flyer-1">RAVE<br/>ON</span><span class="flyer flyer-2">MAYDAY<br/>'95</span><span class="flyer flyer-3">REZERECTION<br/>ACID TEST</span><span class="flyer flyer-4">TECHNO<br/>IS THE<br/>ANSWER</span></div><div class="headphones-prop"><i class="ear left"></i><i class="ear right"></i><b class="band"></b></div><div class="cassette-prop">SIDE A • 96 MIN</div><div class="practical-lamp lamp-left"><i class="shade"></i><b class="bulb"></b><i class="lamp-base"></i><i class="lamp-arm arm-a"></i><i class="lamp-arm arm-b"></i><i class="lamp-pool"></i></div><div class="practical-lamp lamp-right"><i class="shade"></i><b class="bulb"></b><i class="lamp-base"></i><i class="lamp-arm arm-a"></i><i class="lamp-arm arm-b"></i><i class="lamp-pool"></i></div><div class="desk-clutter-tag tag-left">RAVE OR DIE</div><div class="desk-clutter-tag tag-right">STRICTLY VINYL</div></div>
+<div class="crt-stage">
+<div class="crt-monitor" id="crtMonitor">
+<div class="crt-case-top"><span>PARALLAX VIDEO SYSTEMS / WAREHOUSE CONTROL</span><strong>BACKSPIN '96</strong><em>MODEL PB-9609</em></div>
+<div class="crt-screen-frame">
+<div class="crt-screen" id="crtScreen">
+<div aria-hidden="true" class="crt-glass"></div>
+<div aria-hidden="true" class="crt-scanline-layer"></div>
+<div aria-hidden="true" class="crt-vignette"></div>
+<div aria-hidden="true" class="crt-reflection"></div>
+<div class="crt-source-layer" hidden="" id="crtSourceLayer"><section class="crt-source-panel crt-source-performance" id="crtSourcePerformance">
+<div class="performance-monitor-header">
+<div><span>PARALLAX VIDEO SYSTEMS / INPUT 1</span><strong>BACKSPIN '96 PERFORMANCE MONITOR</strong><small>DISPLAY MIRROR ONLY / PHYSICAL RIG OWNS THE HANDS</small></div>
+<div class="performance-monitor-clock"><span id="crtMonitorClock">--:--:--</span><small data-monitor-mirror="visualQualityPill" id="crtMonitorProtect">FULL CRT</small></div>
+</div>
+<div class="performance-monitor-grid">
+<article class="monitor-deck monitor-deck-a">
+<header><span>DECK A / CYAN</span><i id="crtAStateLamp"></i></header>
+<div class="monitor-bpm"><strong data-monitor-mirror="a-bpm" id="crtABpm">—</strong><small>BPM</small><em data-monitor-mirror="a-live-bpm" id="crtALiveBpm">—</em><small>LIVE</small></div>
+<p data-monitor-mirror="a-track" id="crtATrack">DECK A WAITING</p>
+<canvas aria-label="Deck A performance monitor waveform" height="150" id="crtWaveA" width="760"></canvas>
+<div class="monitor-progress"><i id="crtAProgress"></i><b></b></div>
+<div class="monitor-status-row"><span data-monitor-mirror="a-seek-value" id="crtATime">0:00.000</span><span data-monitor-mirror="a-sync-state" id="crtASync">FREE</span><span data-monitor-mirror="a-loop-state" id="crtALoop">LOOP OFF</span></div>
+</article>
+<article class="monitor-master">
+<header><span>MASTER / HUMAN AUTHORITY</span><i id="crtRecordLamp"></i></header>
+<div class="monitor-logo"><strong>BACKSPIN</strong><b>'96</b><small>PARALLAX BATTLE SYSTEM</small></div>
+<div class="monitor-meter-bank"><div><i id="crtMeterA"></i><span>A</span></div><div><i id="crtMeterMaster"></i><span>M</span></div><div><i id="crtMeterB"></i><span>B</span></div></div>
+<div class="monitor-xfade"><span>A</span><div><i id="crtXfadeThumb"></i></div><span>B</span></div>
+<div class="monitor-master-states"><p><span>AUTO MIX</span><strong data-monitor-mirror="automixState" id="crtAutomix">STANDBY</strong></p><p><span>RECORDER</span><strong data-monitor-mirror="recordingState" id="crtRecording">READY</strong></p><p><span>AUDIO</span><strong data-monitor-mirror="mixerState" id="crtAudioState">OFFLINE</strong></p></div>
+<p class="monitor-law">THE DISPLAY MAY DISAPPEAR. THE DJ'S HAND STILL REACHES THE SOUND.</p>
+</article>
+<article class="monitor-deck monitor-deck-b">
+<header><span>DECK B / AMBER</span><i id="crtBStateLamp"></i></header>
+<div class="monitor-bpm"><strong data-monitor-mirror="b-bpm" id="crtBBpm">—</strong><small>BPM</small><em data-monitor-mirror="b-live-bpm" id="crtBLiveBpm">—</em><small>LIVE</small></div>
+<p data-monitor-mirror="b-track" id="crtBTrack">DECK B WAITING</p>
+<canvas aria-label="Deck B performance monitor waveform" height="150" id="crtWaveB" width="760"></canvas>
+<div class="monitor-progress"><i id="crtBProgress"></i><b></b></div>
+<div class="monitor-status-row"><span data-monitor-mirror="b-seek-value" id="crtBTime">0:00.000</span><span data-monitor-mirror="b-sync-state" id="crtBSync">FREE</span><span data-monitor-mirror="b-loop-state" id="crtBLoop">LOOP OFF</span></div>
+</article>
+</div>
+<div class="performance-monitor-footer"><span>HOT CUES / LOOPS / SYNC / AUTO MIX / RECORD</span><strong data-monitor-mirror="crossfader-value" id="crtXfadeText">CENTER</strong><span>48 kHz PROTECTED AUDIO BUS</span></div>
+</section>
+<section class="crt-source-panel crt-source-tunnel" hidden="" id="crtSourceTunnel">
+<div class="source-ident"><span>VIDEO INPUT 2</span><strong>SIGNAL TUNNEL</strong><small>VISUAL ONLY / AUDIO GRAPH UNCHANGED</small></div>
+<div class="crt-source-host" id="crtSourceTunnelHost"></div>
+</section>
+<section class="crt-source-panel crt-source-health" hidden="" id="crtSourceHealth">
+<div class="source-ident"><span>VIDEO INPUT 3</span><strong>BOOTH HEALTH</strong><small>DECIMATED STATUS / NO TRANSPORT AUTHORITY</small></div>
+<div class="health-source-grid">
+<article><span>AUDIO</span><strong data-source-mirror="mixerState">OFFLINE</strong></article>
+<article><span>QUANTUM</span><strong data-source-mirror="quantumMetric">—</strong></article>
+<article><span>DECK A REGIONS</span><strong data-source-mirror="a-region-metric">0 / 0</strong></article>
+<article><span>DECK B REGIONS</span><strong data-source-mirror="b-region-metric">0 / 0</strong></article>
+<article><span>UNDERRUN A</span><strong data-source-mirror="a-underrun-metric">0</strong></article>
+<article><span>UNDERRUN B</span><strong data-source-mirror="b-underrun-metric">0</strong></article>
+<article><span>VISUAL FPS</span><strong data-source-mirror="fpsMetric">—</strong></article>
+<article><span>RECORDER</span><strong data-source-mirror="recordingMetric">READY</strong></article>
+</div>
+<p class="health-source-law">THE SCREEN MAY FAIL. THE DECKS KEEP THEIR TIMELINES.</p>
+</section>
+<section class="crt-source-panel crt-source-library" hidden="" id="crtSourceLibrary">
+<div class="crate-source-header">
+<div>
+<span>VIDEO INPUT 4 / LOCAL CUSTODY</span>
+<strong>SUNO CRATES / RELIABILITY DESK</strong>
+<small>LOCAL AUDIO • IMPORT RECEIPTS • INTEGRITY SCANS • REPAIR • RECOVERY • QUEUE JOURNAL</small>
+</div>
+<div class="crate-source-stats">
+<b id="crateTrackCount">0 TRACKS</b>
+<b id="crateReadyCount">0 READY</b>
+<b id="crateStorageState">STORAGE CHECK</b>
+<b id="crateHealthState">HEALTH CHECK</b></div>
+</div>
+<div class="crate-toolbar">
+<label class="button crate-import-button">IMPORT AUDIO<input accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" id="crateFileInput" multiple="" type="file"/></label>
+<label class="button crate-manifest-button">IMPORT MANIFEST<input accept="application/json,.json" id="crateManifestInput" type="file"/></label>
+<button class="button" id="crateExportManifest">EXPORT MANIFEST</button>
+<button class="button" id="crateAnalyzePending">ANALYZE PENDING</button>
+<button class="button" id="cratePersistStorage">REQUEST PERSISTENCE</button><button class="button" id="crateScanLibrary">SCAN LIBRARY</button><label class="button crate-repair-button">REPAIR FILES<input accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" id="crateRepairInput" multiple="" type="file"/></label><button class="button" id="crateExportRecovery">EXPORT RECOVERY</button><label class="button crate-recovery-button">IMPORT RECOVERY<input accept="application/json,.json" id="crateRecoveryInput" type="file"/></label><button class="button" id="crateRestoreQueue">RESTORE QUEUE</button>
+</div>
+<div class="crate-controls">
+<input autocomplete="off" id="crateSearch" placeholder="Search title, artist, filename, BPM, crate…" type="search"/>
+<select id="crateFilter"><option value="all">ALL CRATES</option></select>
+<select id="crateSort">
+<option value="recent">RECENTLY IMPORTED</option>
+<option value="title">TITLE</option>
+<option value="artist">ARTIST</option>
+<option value="bpm">BPM</option>
+<option value="duration">DURATION</option>
+<option value="rating">RATING</option><option value="energy">ENERGY</option><option value="played">RECENTLY PLAYED</option></select>
+<button class="button" id="crateNew">NEW CRATE</button>
+<button class="button" id="crateSaveSource">SAVE SUNO PLAYLIST LINK</button>
+<label class="crate-filter-toggle"><input checked="" id="crateReadyOnly" type="checkbox"/><span>READY ONLY</span></label><label class="crate-filter-toggle"><input id="crateFavoritesOnly" type="checkbox"/><span>★ ONLY</span></label><label class="crate-filter-toggle"><input id="crateTrashOnly" type="checkbox"/><span>TRASH</span></label></div><div class="crate-batch-bar">
+<label><input id="crateSelectAll" type="checkbox"/><span>VISIBLE</span></label>
+<b id="crateSelectedCount">0 SELECTED</b>
+<button class="button" disabled="" id="crateBatchQueue">ADD TO QUEUE</button>
+<button class="button" disabled="" id="crateBatchFavorite">★ FAVORITE</button>
+<button class="button" disabled="" id="crateBatchMove">MOVE CRATE</button>
+<button class="button" disabled="" id="crateBatchTrash">MOVE TO TRASH</button><button class="button" disabled="" id="crateBatchClear">CLEAR SELECT</button>
+</div>
+<div class="crate-source-grid">
+<section aria-label="Local Backspin crate tracks" class="crate-track-browser">
+<div class="crate-table-head"><span>PICK</span><span>TRACK / PREP</span><span>BPM</span><span>ENERGY</span><span>STATUS</span><span>ACTIONS</span></div>
+<div class="crate-track-list" id="crateTrackList"><p class="crate-empty">Import your downloaded Suno MP3/WAV files to build the first crate.</p></div>
+</section>
+<aside class="crate-queue-panel">
+<header><span>AUTO MIX PREP</span><strong>PLAY QUEUE</strong><b id="crateQueueCount">0 TRACKS</b></header><div class="smart-set-planner">
+<header><span>SMART SET PLANNER</span><strong>BPM FAMILY + ENERGY ARC</strong></header>
+<div class="smart-set-controls">
+<label>BPM<input id="crateSmartBpm" max="260" min="30" step="0.1" type="number" value="96"/></label>
+<label>±<select id="crateSmartTolerance"><option value="4">4 BPM</option><option selected="" value="8">8 BPM</option><option value="12">12 BPM</option><option value="16">16 BPM</option></select></label>
+<label>COUNT<select id="crateSmartCount"><option value="4">4</option><option selected="" value="8">8</option><option value="12">12</option><option value="16">16</option></select></label>
+<label>ARC<select id="crateSmartEnergy"><option value="mixed">MIXED</option><option value="rise">RISE</option><option value="steady">STEADY</option><option value="cooldown">COOLDOWN</option></select></label>
+</div>
+<button class="button button-hot" id="crateBuildSmartSet">BUILD SMART SET</button>
+</div>
+<div class="crate-queue-list" id="crateQueueList"><p>Queue is empty.</p></div>
+<div class="crate-queue-actions"><button class="button button-hot" id="cratePrepNext">PREP QUIET DECK</button>
+<button class="button" id="crateLoadNextA">LOAD NEXT A</button>
+<button class="button" id="crateLoadNextB">LOAD NEXT B</button>
+<button class="button" id="crateClearQueue">CLEAR</button>
+</div><label class="crate-auto-feed"><input id="crateAutoFeed" type="checkbox"/><span>AUTO-FEED AFTER MIX</span></label>
+<section aria-label="Library health and recovery" class="crate-reliability-panel" id="crateReliabilityPanel">
+<header><span>LOCAL CUSTODY</span><strong>LIBRARY HEALTH</strong><b id="crateReliabilityGrade">CHECK</b></header>
+<div class="crate-health-grid">
+<article><span>HEALTHY</span><b id="crateHealthyCount">0</b></article>
+<article><span>MISSING</span><b id="crateMissingCount">0</b></article>
+<article><span>REVIEW</span><b id="crateReviewCount">0</b></article>
+<article><span>TRASH</span><b id="crateTrashCount">0</b></article>
+<article><span>QUEUE ORPHANS</span><b id="crateQueueOrphanCount">0</b></article>
+</div>
+<div class="crate-last-receipt"><span>LAST RECEIPT</span><strong id="crateLastReceipt">NONE YET</strong></div>
+<div class="crate-receipt-list" id="crateReceiptList"><p>No import receipts yet.</p></div>
+</section><div class="crate-link-box">
+<span>ACTIVE CRATE SOURCE LINK</span>
+<a id="crateSourceLink" rel="noopener" target="_blank">NO LINK SAVED</a>
+</div>
+<div class="crate-analysis-status" id="crateAnalysisStatus">READY FOR LOCAL IMPORT</div>
+</aside>
+</div>
+<audio id="cratePreviewAudio" preload="metadata"></audio>
+</section></div><div class="instrument-surface" id="instrumentSurface"><header class="topbar">
+<div>
+<p class="eyebrow">PARALLAX LAB / BACKSPIN RTK</p>
+<h1>BACKSPIN <span>'96</span></h1>
+<p class="subtitle">Phase 6A.3 library reliability — import receipts, integrity scans, repair workflows, recovery manifests, queue journals, and reversible trash.</p>
+</div>
+<div class="global-actions">
+<button class="button button-hot" id="startAudio">START DUAL AUDIO</button>
+<button class="button" disabled="" id="startBoth">START BOTH</button>
+<button class="button button-warn" disabled="" id="panicStop">STOP BOTH</button>
+</div>
+<div class="build-badge" data-parent-build="PB96-6A2 v1.4.0" data-visual-base="PB96-5D3a v1.2.1">
+<span>BUILD</span>
+<strong>PB96-6A3 v1.5.0</strong>
+<small id="isolationState">checking isolation…</small>
+</div>
+</header><section aria-label="Backspin dual deck performance rig" class="rig-grid">
+<article class="panel deck-panel deck-a" data-deck="A">
+<div class="panel-title-row">
+<div><p class="section-kicker">SAMPLE-TIME / CYAN LINE</p><h2>Deck A</h2></div>
+<span class="pill pill-idle" id="a-state">IDLE</span>
+</div>
+<div class="deck-body">
+<div class="tempo-display deck-tempo-a">
+<div><span>BPM</span><strong id="a-bpm">—</strong><small id="a-bpm-source">WAITING</small></div>
+<div><span>LIVE</span><strong id="a-live-bpm">—</strong><small id="a-sync-state">FREE</small></div>
+</div>
+<div class="platter-zone">
+<div aria-label="Deck A platter" aria-valuemax="4" aria-valuemin="-4" aria-valuenow="1" class="platter platter-a" id="a-platter" role="slider" tabindex="0">
+<div class="platter-rings"></div>
+<div aria-hidden="true" class="strobe-dots"></div>
+<div class="record-label"><strong>DECK A</strong><span>LAB BREAK</span><small>33⅓ RPM</small></div>
+<div class="spindle"></div>
+</div>
+</div>
+<div class="button-row deck-actions performance-buttons">
+<button class="button transport-play" disabled="" id="a-play">PLAY</button>
+<button class="button transport-cue" disabled="" id="a-cue">CUE 0</button>
+<button class="button button-tap" disabled="" id="a-tap">TAP BPM</button>
+<button class="button button-sync" disabled="" id="a-sync">SYNC ← B</button>
+</div>
+<label class="file-picker"><span>LOAD TRACK A</span><input accept="audio/*" disabled="" id="a-file" type="file"/></label>
+<p class="track-name" id="a-track">Demo break loads after audio starts.</p>
+<div class="control-block pitch-control">
+<div class="control-label-row"><label for="a-pitch">TEMPO / PITCH</label><output id="a-pitch-value">+0.00%</output></div>
+<input disabled="" id="a-pitch" max="16" min="-16" step="0.01" type="range" value="0"/>
+<div aria-hidden="true" class="pitch-center-mark"></div>
+</div>
+<div class="control-block">
+<div class="control-label-row"><label for="a-seek">SOURCE POSITION</label><output id="a-seek-value">0:00.000</output></div>
+<input disabled="" id="a-seek" max="1" min="0" step="0.0001" type="range" value="0"/>
+</div>
+<label class="select-label">PLATTER RELEASE
+            <select disabled="" id="a-release"><option value="vinyl">Vinyl return</option><option value="direct">Direct return</option><option value="hold">Hold ratio</option></select>
+</label>
+<section aria-label="Deck A performance pads" class="deck-performance-bank">
+<div class="performance-bank-title"><span>PERFORMANCE PADS</span><small>SHIFT + CLICK CLEARS</small></div>
+<div class="hotcue-grid">
+<button class="pad-button hotcue-pad" data-cue="0" disabled="" id="a-hotcue-1">C1 SET</button>
+<button class="pad-button hotcue-pad" data-cue="1" disabled="" id="a-hotcue-2">C2 SET</button>
+<button class="pad-button hotcue-pad" data-cue="2" disabled="" id="a-hotcue-3">C3 SET</button>
+<button class="pad-button hotcue-pad" data-cue="3" disabled="" id="a-hotcue-4">C4 SET</button>
+</div>
+<div class="loop-grid">
+<button class="pad-button grid-pad" disabled="" id="a-grid">GRID HERE</button>
+<button class="pad-button loop-pad" data-beats="1" data-deck="A" disabled="" id="a-loop-1">1 BEAT</button>
+<button class="pad-button loop-pad" data-beats="2" data-deck="A" disabled="" id="a-loop-2">2 BEAT</button>
+<button class="pad-button loop-pad" data-beats="4" data-deck="A" disabled="" id="a-loop-4">4 BEAT</button>
+<button class="pad-button loop-pad" data-beats="8" data-deck="A" disabled="" id="a-loop-8">8 BEAT</button>
+</div>
+<output class="loop-state" id="a-loop-state">LOOP OFF • GRID 0:00.000</output>
+</section>
+</div>
+<div class="waveform-shell waveform-a">
+<canvas aria-label="Deck A moving waveform" height="122" id="a-waveform" width="760"></canvas>
+<div class="playhead"></div><span class="waveform-caption">DECK A • LIVE WINDOW</span>
+</div>
+</article>
+<article class="panel mixer-panel">
+<div class="panel-title-row mixer-header">
+<div><p class="section-kicker">PROTECTED AUDIO BUS / 1996 PERFORMANCE SURFACE</p><h2>Backspin Battle Mixer</h2></div>
+<span class="pill pill-idle" id="mixerState">OFFLINE</span>
+</div>
+<div class="mixer-top-deck">
+<div aria-label="Mixer level meters" class="meter-bank">
+<div class="meter-column"><span>A</span><div class="meter-track"><i id="meterA"></i></div></div>
+<div class="meter-column master-meter"><span>MASTER</span><div class="meter-track"><i id="meterMaster"></i></div></div>
+<div class="meter-column"><span>B</span><div class="meter-track"><i id="meterB"></i></div></div>
+</div>
+<div class="sync-console">
+<p class="console-label">TEMPO LINK</p>
+<label>MASTER
+              <select disabled="" id="syncMaster"><option value="A">DECK A</option><option value="B">DECK B</option></select>
+</label>
+<label class="toggle compact-toggle"><input disabled="" id="autoSyncEnabled" type="checkbox"/> AUTO BPM SYNC</label>
+<output id="syncReadout">MANUAL</output>
+</div>
+</div>
+<div class="channel-strips">
+<section aria-label="Deck A mixer channel" class="channel-strip channel-a">
+<h3>CHANNEL A</h3>
+<div class="knob-grid">
+<label class="knob-control"><span>TRIM</span><output id="a-trim-value">0 dB</output><span class="rotary-shell"><input class="rotary" data-default="0" disabled="" id="a-trim" max="12" min="-12" step="0.1" type="range" value="0"/><i></i></span></label>
+<label class="knob-control"><span>HIGH</span><output id="a-high-value">0 dB</output><span class="rotary-shell"><input class="rotary" data-default="0" disabled="" id="a-high" max="12" min="-24" step="0.1" type="range" value="0"/><i></i></span></label>
+<label class="knob-control"><span>MID</span><output id="a-mid-value">0 dB</output><span class="rotary-shell"><input class="rotary" data-default="0" disabled="" id="a-mid" max="12" min="-24" step="0.1" type="range" value="0"/><i></i></span></label>
+<label class="knob-control"><span>LOW</span><output id="a-low-value">0 dB</output><span class="rotary-shell"><input class="rotary" data-default="0" disabled="" id="a-low" max="12" min="-24" step="0.1" type="range" value="0"/><i></i></span></label>
+<label class="knob-control"><span>FILTER</span><output id="a-filter-value">OPEN</output><span class="rotary-shell"><input class="rotary" data-default="0" disabled="" id="a-filter" max="1" min="-1" step="0.001" type="range" value="0"/><i></i></span></label>
+<label class="knob-control"><span>DUB ECHO</span><output id="a-echo-value">0%</output><span class="rotary-shell"><input class="rotary" data-default="0" disabled="" id="a-echo" max="1" min="0" step="0.001" type="range" value="0"/><i></i></span></label>
+</div>
+<label class="fader-label">CHANNEL FADER <output id="a-fader-value">100%</output><input class="channel-fader" disabled="" id="a-fader" max="1" min="0" step="0.001" type="range" value="1"/></label>
+<button aria-pressed="false" class="button pfl-button" disabled="" id="a-pfl">PFL A / MONITOR</button>
+</section>
+<section class="mixer-center">
+<div class="center-knob-row expanded-center-knobs">
+<label class="knob-control master-knob"><span>MASTER</span><output id="master-value">86%</output><span class="rotary-shell rotary-large"><input class="rotary" data-default="0.86" disabled="" id="master" max="1.2" min="0" step="0.001" type="range" value="0.86"/><i></i></span></label>
+<label class="knob-control curve-knob"><span>X-FADER</span><output id="xfade-curve-value">SMOOTH</output><span class="rotary-shell rotary-large"><input class="rotary" data-default="0" disabled="" id="xfade-curve" max="1" min="0" step="0.001" type="range" value="0"/><i></i></span></label>
+<label class="knob-control echo-time-knob"><span>ECHO TIME</span><output id="echo-time-value">280 ms</output><span class="rotary-shell"><input class="rotary" data-default="280" disabled="" id="echo-time" max="900" min="40" step="1" type="range" value="280"/><i></i></span></label>
+<label class="knob-control echo-feedback-knob"><span>FEEDBACK</span><output id="echo-feedback-value">38%</output><span class="rotary-shell"><input class="rotary" data-default="0.38" disabled="" id="echo-feedback" max="0.82" min="0" step="0.001" type="range" value="0.38"/><i></i></span></label>
+<label class="knob-control cue-level-knob"><span>CUE LEVEL</span><output id="cue-level-value">72%</output><span class="rotary-shell"><input class="rotary" data-default="0.72" disabled="" id="cue-level" max="1" min="0" step="0.001" type="range" value="0.72"/><i></i></span></label>
+<label class="knob-control cue-mix-knob"><span>CUE MIX</span><output id="cue-mix-value">MASTER</output><span class="rotary-shell"><input class="rotary" data-default="0" disabled="" id="cue-mix" max="1" min="0" step="0.001" type="range" value="0"/><i></i></span></label>
+</div>
+<button class="button button-small echo-kill" disabled="" id="echo-kill">KILL ECHO TAIL</button>
+<div class="limiter-badge"><span>MASTER</span><strong>LIMITER</strong><small>-1.5 dB</small></div>
+<div class="crossfader-block">
+<div class="control-label-row"><span>A</span><strong>CROSSFADER</strong><span>B</span></div>
+<input class="crossfader" disabled="" id="crossfader" max="1" min="-1" step="0.001" type="range" value="0"/>
+<output id="crossfader-value">CENTER</output>
+<div class="button-row cut-row"><button class="button button-small" disabled="" id="cutA">CUT A</button><button class="button button-small" disabled="" id="centerX">CENTER</button><button class="button button-small" disabled="" id="cutB">CUT B</button></div>
+</div>
+</section>
+<section aria-label="Deck B mixer channel" class="channel-strip channel-b">
+<h3>CHANNEL B</h3>
+<div class="knob-grid">
+<label class="knob-control"><span>TRIM</span><output id="b-trim-value">0 dB</output><span class="rotary-shell"><input class="rotary" data-default="0" disabled="" id="b-trim" max="12" min="-12" step="0.1" type="range" value="0"/><i></i></span></label>
+<label class="knob-control"><span>HIGH</span><output id="b-high-value">0 dB</output><span class="rotary-shell"><input class="rotary" data-default="0" disabled="" id="b-high" max="12" min="-24" step="0.1" type="range" value="0"/><i></i></span></label>
+<label class="knob-control"><span>MID</span><output id="b-mid-value">0 dB</output><span class="rotary-shell"><input class="rotary" data-default="0" disabled="" id="b-mid" max="12" min="-24" step="0.1" type="range" value="0"/><i></i></span></label>
+<label class="knob-control"><span>LOW</span><output id="b-low-value">0 dB</output><span class="rotary-shell"><input class="rotary" data-default="0" disabled="" id="b-low" max="12" min="-24" step="0.1" type="range" value="0"/><i></i></span></label>
+<label class="knob-control"><span>FILTER</span><output id="b-filter-value">OPEN</output><span class="rotary-shell"><input class="rotary" data-default="0" disabled="" id="b-filter" max="1" min="-1" step="0.001" type="range" value="0"/><i></i></span></label>
+<label class="knob-control"><span>DUB ECHO</span><output id="b-echo-value">0%</output><span class="rotary-shell"><input class="rotary" data-default="0" disabled="" id="b-echo" max="1" min="0" step="0.001" type="range" value="0"/><i></i></span></label>
+</div>
+<label class="fader-label">CHANNEL FADER <output id="b-fader-value">100%</output><input class="channel-fader" disabled="" id="b-fader" max="1" min="0" step="0.001" type="range" value="1"/></label>
+<button aria-pressed="false" class="button pfl-button" disabled="" id="b-pfl">PFL B / MONITOR</button>
+</section>
+</div>
+<section aria-label="Auto mix console" class="automix-console phase3-automix">
+<div class="automix-heading"><p class="console-label">HUMAN-AUTHORIZED PHRASE AUTO MIX</p><output id="automixState">STANDBY</output></div>
+<label>DIRECTION<select disabled="" id="automixDirection"><option value="AUTO">AUTO FROM FADER</option><option value="A_TO_B">A → B</option><option value="B_TO_A">B → A</option></select></label>
+<label>TEMPO STRATEGY<select disabled="" id="automixTempoStrategy"><option value="smart">SMART ½× / 2× FAMILY</option><option value="exact">EXACT / CLAMP ±16%</option><option value="blend">BLEND ONLY / NO PITCH</option></select></label>
+<label class="knob-control automix-duration"><span>FREE FADE</span><output id="automixDurationValue">8.0 s</output><span class="rotary-shell"><input class="rotary" data-default="8" disabled="" id="automixDuration" max="32" min="2" step="0.5" type="range" value="8"/><i></i></span></label>
+<label>PHRASE LENGTH<select disabled="" id="automixPhraseBars"><option value="2">2 BARS / 8 BEATS</option><option selected="" value="4">4 BARS / 16 BEATS</option><option value="8">8 BARS / 32 BEATS</option></select></label>
+<div class="automix-options">
+<label class="toggle compact-toggle"><input checked="" disabled="" id="automixSync" type="checkbox"/> MATCH BPM</label>
+<label class="toggle compact-toggle"><input checked="" disabled="" id="automixBeatStart" type="checkbox"/> START ON PHRASE</label>
+<label class="toggle compact-toggle"><input checked="" disabled="" id="automixPhraseLock" type="checkbox"/> FADE FOR FULL PHRASE</label>
+<label class="toggle compact-toggle"><input disabled="" id="automixUseCue1" type="checkbox"/> LAUNCH TARGET CUE 1</label>
+<label class="toggle compact-toggle"><input checked="" disabled="" id="automixStopSource" type="checkbox"/> STOP OLD DECK</label>
+</div>
+<div class="button-row automix-buttons">
+<button class="button button-hot" disabled="" id="automixStart">AUTO MIX</button>
+<button class="button button-warn" disabled="" id="automixCancel">CANCEL</button>
+</div>
+</section>
+<section aria-label="Master recording console" class="recording-console">
+<div><p class="console-label">MASTER RECORDER</p><output id="recordingState">READY</output><small>POST-LIMITER MASTER • PFL MONITOR EXCLUDED</small></div>
+<button class="button record-button" disabled="" id="recordStart">● START RECORDING</button>
+<button class="button button-warn" disabled="" id="recordStop">■ STOP &amp; SAVE</button>
+</section>
+<p class="mixer-law">Smart sync checks half-time and double-time BPM families before touching pitch. Cue monitoring uses the same browser output device in this build; recordings capture only the protected master bus.</p>
+</article>
+<article class="panel deck-panel deck-b" data-deck="B">
+<div class="panel-title-row">
+<div><p class="section-kicker">SAMPLE-TIME / AMBER LINE</p><h2>Deck B</h2></div>
+<span class="pill pill-idle" id="b-state">IDLE</span>
+</div>
+<div class="deck-body">
+<div class="tempo-display deck-tempo-b">
+<div><span>BPM</span><strong id="b-bpm">—</strong><small id="b-bpm-source">WAITING</small></div>
+<div><span>LIVE</span><strong id="b-live-bpm">—</strong><small id="b-sync-state">FREE</small></div>
+</div>
+<div class="platter-zone">
+<div aria-label="Deck B platter" aria-valuemax="4" aria-valuemin="-4" aria-valuenow="1" class="platter platter-b" id="b-platter" role="slider" tabindex="0">
+<div class="platter-rings"></div>
+<div aria-hidden="true" class="strobe-dots"></div>
+<div class="record-label"><strong>DECK B</strong><span>DUB TOOL</span><small>33⅓ RPM</small></div>
+<div class="spindle"></div>
+</div>
+</div>
+<div class="button-row deck-actions performance-buttons">
+<button class="button transport-play" disabled="" id="b-play">PLAY</button>
+<button class="button transport-cue" disabled="" id="b-cue">CUE 0</button>
+<button class="button button-tap" disabled="" id="b-tap">TAP BPM</button>
+<button class="button button-sync" disabled="" id="b-sync">SYNC ← A</button>
+</div>
+<label class="file-picker"><span>LOAD TRACK B</span><input accept="audio/*" disabled="" id="b-file" type="file"/></label>
+<p class="track-name" id="b-track">Demo dub tool loads after audio starts.</p>
+<div class="control-block pitch-control">
+<div class="control-label-row"><label for="b-pitch">TEMPO / PITCH</label><output id="b-pitch-value">+0.00%</output></div>
+<input disabled="" id="b-pitch" max="16" min="-16" step="0.01" type="range" value="0"/>
+<div aria-hidden="true" class="pitch-center-mark"></div>
+</div>
+<div class="control-block">
+<div class="control-label-row"><label for="b-seek">SOURCE POSITION</label><output id="b-seek-value">0:00.000</output></div>
+<input disabled="" id="b-seek" max="1" min="0" step="0.0001" type="range" value="0"/>
+</div>
+<label class="select-label">PLATTER RELEASE
+            <select disabled="" id="b-release"><option value="vinyl">Vinyl return</option><option value="direct">Direct return</option><option value="hold">Hold ratio</option></select>
+</label>
+<section aria-label="Deck B performance pads" class="deck-performance-bank">
+<div class="performance-bank-title"><span>PERFORMANCE PADS</span><small>SHIFT + CLICK CLEARS</small></div>
+<div class="hotcue-grid">
+<button class="pad-button hotcue-pad" data-cue="0" disabled="" id="b-hotcue-1">C1 SET</button>
+<button class="pad-button hotcue-pad" data-cue="1" disabled="" id="b-hotcue-2">C2 SET</button>
+<button class="pad-button hotcue-pad" data-cue="2" disabled="" id="b-hotcue-3">C3 SET</button>
+<button class="pad-button hotcue-pad" data-cue="3" disabled="" id="b-hotcue-4">C4 SET</button>
+</div>
+<div class="loop-grid">
+<button class="pad-button grid-pad" disabled="" id="b-grid">GRID HERE</button>
+<button class="pad-button loop-pad" data-beats="1" data-deck="B" disabled="" id="b-loop-1">1 BEAT</button>
+<button class="pad-button loop-pad" data-beats="2" data-deck="B" disabled="" id="b-loop-2">2 BEAT</button>
+<button class="pad-button loop-pad" data-beats="4" data-deck="B" disabled="" id="b-loop-4">4 BEAT</button>
+<button class="pad-button loop-pad" data-beats="8" data-deck="B" disabled="" id="b-loop-8">8 BEAT</button>
+</div>
+<output class="loop-state" id="b-loop-state">LOOP OFF • GRID 0:00.000</output>
+</section>
+</div>
+<div class="waveform-shell waveform-b">
+<canvas aria-label="Deck B moving waveform" height="122" id="b-waveform" width="760"></canvas>
+<div class="playhead"></div><span class="waveform-caption">DECK B • LIVE WINDOW</span>
+</div>
+</article>
+</section></div>
+</div>
+</div>
+<div aria-hidden="true" class="crt-control-deck">
+<div class="crt-badge"><span>PARALLAX</span><strong>COLOR VIDEO MONITOR</strong></div>
+<div class="crt-dial"><i></i><span>BRIGHT</span></div><div class="crt-dial"><i></i><span>CONTRAST</span></div>
+<div class="crt-speaker-grille"></div>
+<div class="crt-power"><i></i><span>POWER</span></div>
+</div>
+</div>
+</div>
+<section aria-label="Tactile physical Backspin rig" class="physical-rig-frame tactile-rig" id="physicalRig">
+<div aria-hidden="true" class="rig-decals"><span>PARALLAX AUDIO</span><span>DIRECT DRIVE / 33-45</span><span>BACKSPIN '96</span></div><div class="rig-preview-label"><span>TACTILE HARDWARE SURFACE</span><strong>LIVE CONTROLS / SAME PROTECTED AUDIO STATE</strong></div>
+<article class="hardware-deck hardware-deck-a" data-hardware-deck="A">
+<div class="hardware-deck-top"><strong>DECK A / DIRECT DRIVE</strong><output id="rigABpm">— BPM</output><i class="hardware-state-lamp" id="rigAStatus"></i></div>
+<div class="hardware-deck-body">
+<div class="hardware-platter-shell">
+<div class="hardware-platter-bed"><div aria-label="Physical Deck A platter" aria-valuemax="4" aria-valuemin="-4" aria-valuenow="1" class="hardware-platter" data-hardware-platter="A" id="rigAPlatter" role="slider" tabindex="0"><div class="hardware-record-label">A<small>BACKSPIN '96</small></div><div class="hardware-spindle"></div></div></div>
+<div class="hardware-tonearm" id="rigATonearm"></div>
+</div>
+<label class="hardware-pitch" data-hardware-control=""><span>PITCH</span><input aria-label="Deck A pitch" data-output-target="a-pitch-value" data-range-target="a-pitch" id="rigAPitch" max="16" min="-16" step="0.01" type="range" value="0"/><output data-hardware-value="">+0.00%</output></label>
+</div>
+<div class="hardware-deck-buttons">
+<button class="hardware-button hardware-start" data-action-target="a-play" data-state-driven="true" id="rigAPlay"><span data-button-text="">PLAY</span></button>
+<button class="hardware-button hardware-cue" data-action-target="a-cue"><span data-button-text="">CUE 0</span></button>
+<button class="hardware-button" data-action-target="a-tap"><span data-button-text="">TAP BPM</span></button>
+<button class="hardware-button" data-action-target="a-sync"><span data-button-text="">SYNC ← B</span></button>
+<button class="hardware-button hardware-load" data-action-target="a-file" data-mirror-button-text="false">LOAD</button>
+</div>
+<div class="hardware-performance-row">
+<button class="hardware-pad hot" data-action-target="a-hotcue-1">C1</button><button class="hardware-pad hot" data-action-target="a-hotcue-2">C2</button><button class="hardware-pad hot" data-action-target="a-hotcue-3">C3</button><button class="hardware-pad hot" data-action-target="a-hotcue-4">C4</button>
+<button class="hardware-pad loop" data-action-target="a-grid">GRID</button><button class="hardware-pad loop" data-action-target="a-loop-1">1</button><button class="hardware-pad loop" data-action-target="a-loop-4">4</button><button class="hardware-pad" data-action-target="a-pfl">PFL</button>
+</div>
+</article>
+<article class="hardware-mixer">
+<div class="hardware-mixer-brand"><span>BS-96</span><strong>PARALLAX BATTLE MIXER / HUMAN AUTHORITY</strong><i id="rigRecordingLamp" title="Recording"></i><i id="rigAutomixLamp" title="Auto Mix"></i></div>
+<div class="hardware-mixer-grid">
+<section class="hardware-channel hardware-channel-a"><h3>CHANNEL A</h3>
+<div class="hardware-knobs">
+<label class="hardware-knob-control" data-hardware-control=""><span>TRIM</span><span class="hardware-knob-shell"><input class="hardware-rotary" data-default="0" data-output-target="a-trim-value" data-range-target="a-trim" type="range"/></span><output data-hardware-value="">0 dB</output></label>
+<label class="hardware-knob-control" data-hardware-control=""><span>HIGH</span><span class="hardware-knob-shell"><input class="hardware-rotary" data-default="0" data-output-target="a-high-value" data-range-target="a-high" type="range"/></span><output data-hardware-value="">0 dB</output></label>
+<label class="hardware-knob-control" data-hardware-control=""><span>MID</span><span class="hardware-knob-shell"><input class="hardware-rotary" data-default="0" data-output-target="a-mid-value" data-range-target="a-mid" type="range"/></span><output data-hardware-value="">0 dB</output></label>
+<label class="hardware-knob-control" data-hardware-control=""><span>LOW</span><span class="hardware-knob-shell"><input class="hardware-rotary" data-default="0" data-output-target="a-low-value" data-range-target="a-low" type="range"/></span><output data-hardware-value="">0 dB</output></label>
+<label class="hardware-knob-control" data-hardware-control=""><span>FILTER</span><span class="hardware-knob-shell"><input class="hardware-rotary" data-default="0" data-output-target="a-filter-value" data-range-target="a-filter" type="range"/></span><output data-hardware-value="">OPEN</output></label>
+<label class="hardware-knob-control" data-hardware-control=""><span>ECHO</span><span class="hardware-knob-shell"><input class="hardware-rotary" data-default="0" data-output-target="a-echo-value" data-range-target="a-echo" type="range"/></span><output data-hardware-value="">0%</output></label>
+</div>
+<label class="hardware-fader-control" data-hardware-control=""><span>CHANNEL</span><input data-output-target="a-fader-value" data-range-target="a-fader" type="range"/><output data-hardware-value="">100%</output></label>
+</section>
+<section class="hardware-center-strip">
+<div class="hardware-meter-bank"><div><i id="rigMeterA"></i></div><div><i id="rigMeterMaster"></i></div><div><i id="rigMeterB"></i></div></div>
+<div class="hardware-center-controls">
+<label class="hardware-knob-control" data-hardware-control=""><span>MASTER</span><span class="hardware-knob-shell"><input class="hardware-rotary" data-default="0.82" data-output-target="master-value" data-range-target="master" type="range"/></span><output data-hardware-value="">82%</output></label>
+<label class="hardware-knob-control" data-hardware-control=""><span>CURVE</span><span class="hardware-knob-shell"><input class="hardware-rotary" data-default="0.48" data-output-target="xfade-curve-value" data-range-target="xfade-curve" type="range"/></span><output data-hardware-value="">CLUB</output></label>
+<label class="hardware-knob-control" data-hardware-control=""><span>CUE LVL</span><span class="hardware-knob-shell"><input class="hardware-rotary" data-default="0.72" data-output-target="cue-level-value" data-range-target="cue-level" type="range"/></span><output data-hardware-value="">72%</output></label>
+<label class="hardware-knob-control" data-hardware-control=""><span>CUE MIX</span><span class="hardware-knob-shell"><input class="hardware-rotary" data-default="0.5" data-output-target="cue-mix-value" data-range-target="cue-mix" type="range"/></span><output data-hardware-value="">50% CUE</output></label>
+</div>
+<div class="hardware-center-buttons"><button class="hardware-button" data-action-target="automixStart">AUTO MIX</button><button class="hardware-button" data-action-target="automixCancel">VETO</button><button class="hardware-button" data-action-target="recordStart">REC</button><button class="hardware-button" data-action-target="recordStop">STOP REC</button><button class="hardware-button" data-action-target="echo-kill">KILL ECHO</button><button class="hardware-button" data-action-target="panicStop">PANIC</button></div>
+<div class="hardware-crossfader-zone"><label for="rigCrossfader">CROSSFADER</label><input aria-label="Physical crossfader" class="hardware-crossfader" data-range-target="crossfader" id="rigCrossfader" type="range"/><div class="hardware-crossfader-cuts"><button class="hardware-button" data-action-target="cutA">CUT A</button><button class="hardware-button" data-action-target="centerX">CENTER</button><button class="hardware-button" data-action-target="cutB">CUT B</button></div></div>
+</section>
+<section class="hardware-channel hardware-channel-b"><h3>CHANNEL B</h3>
+<div class="hardware-knobs">
+<label class="hardware-knob-control" data-hardware-control=""><span>TRIM</span><span class="hardware-knob-shell"><input class="hardware-rotary" data-default="0" data-output-target="b-trim-value" data-range-target="b-trim" type="range"/></span><output data-hardware-value="">0 dB</output></label>
+<label class="hardware-knob-control" data-hardware-control=""><span>HIGH</span><span class="hardware-knob-shell"><input class="hardware-rotary" data-default="0" data-output-target="b-high-value" data-range-target="b-high" type="range"/></span><output data-hardware-value="">0 dB</output></label>
+<label class="hardware-knob-control" data-hardware-control=""><span>MID</span><span class="hardware-knob-shell"><input class="hardware-rotary" data-default="0" data-output-target="b-mid-value" data-range-target="b-mid" type="range"/></span><output data-hardware-value="">0 dB</output></label>
+<label class="hardware-knob-control" data-hardware-control=""><span>LOW</span><span class="hardware-knob-shell"><input class="hardware-rotary" data-default="0" data-output-target="b-low-value" data-range-target="b-low" type="range"/></span><output data-hardware-value="">0 dB</output></label>
+<label class="hardware-knob-control" data-hardware-control=""><span>FILTER</span><span class="hardware-knob-shell"><input class="hardware-rotary" data-default="0" data-output-target="b-filter-value" data-range-target="b-filter" type="range"/></span><output data-hardware-value="">OPEN</output></label>
+<label class="hardware-knob-control" data-hardware-control=""><span>ECHO</span><span class="hardware-knob-shell"><input class="hardware-rotary" data-default="0" data-output-target="b-echo-value" data-range-target="b-echo" type="range"/></span><output data-hardware-value="">0%</output></label>
+</div>
+<label class="hardware-fader-control" data-hardware-control=""><span>CHANNEL</span><input data-output-target="b-fader-value" data-range-target="b-fader" type="range"/><output data-hardware-value="">100%</output></label>
+</section>
+</div>
+<div class="hardware-mixer-footer"><i class="hardware-screw"></i><strong>BS-96 / CARBON + COMPUTATIONAL COLLABORATION</strong><i class="hardware-screw"></i></div>
+</article>
+<article class="hardware-deck hardware-deck-b" data-hardware-deck="B">
+<div class="hardware-deck-top"><strong>DECK B / DIRECT DRIVE</strong><output id="rigBBpm">— BPM</output><i class="hardware-state-lamp" id="rigBStatus"></i></div>
+<div class="hardware-deck-body">
+<div class="hardware-platter-shell">
+<div class="hardware-platter-bed"><div aria-label="Physical Deck B platter" aria-valuemax="4" aria-valuemin="-4" aria-valuenow="1" class="hardware-platter" data-hardware-platter="B" id="rigBPlatter" role="slider" tabindex="0"><div class="hardware-record-label">B<small>BACKSPIN '96</small></div><div class="hardware-spindle"></div></div></div>
+<div class="hardware-tonearm" id="rigBTonearm"></div>
+</div>
+<label class="hardware-pitch" data-hardware-control=""><span>PITCH</span><input aria-label="Deck B pitch" data-output-target="b-pitch-value" data-range-target="b-pitch" id="rigBPitch" max="16" min="-16" step="0.01" type="range" value="0"/><output data-hardware-value="">+0.00%</output></label>
+</div>
+<div class="hardware-deck-buttons">
+<button class="hardware-button hardware-start" data-action-target="b-play" data-state-driven="true" id="rigBPlay"><span data-button-text="">PLAY</span></button>
+<button class="hardware-button hardware-cue" data-action-target="b-cue"><span data-button-text="">CUE 0</span></button>
+<button class="hardware-button" data-action-target="b-tap"><span data-button-text="">TAP BPM</span></button>
+<button class="hardware-button" data-action-target="b-sync"><span data-button-text="">SYNC ← A</span></button>
+<button class="hardware-button hardware-load" data-action-target="b-file" data-mirror-button-text="false">LOAD</button>
+</div>
+<div class="hardware-performance-row">
+<button class="hardware-pad hot" data-action-target="b-hotcue-1">C1</button><button class="hardware-pad hot" data-action-target="b-hotcue-2">C2</button><button class="hardware-pad hot" data-action-target="b-hotcue-3">C3</button><button class="hardware-pad hot" data-action-target="b-hotcue-4">C4</button>
+<button class="hardware-pad loop" data-action-target="b-grid">GRID</button><button class="hardware-pad loop" data-action-target="b-loop-1">1</button><button class="hardware-pad loop" data-action-target="b-loop-4">4</button><button class="hardware-pad" data-action-target="b-pfl">PFL</button>
+</div>
+</article>
+<div aria-hidden="true" class="deck-sticker-pass">
+<span class="sticker sticker-a">RAVE OR DIE</span>
+<span class="sticker sticker-b">STRICTLY VINYL</span>
+<span class="sticker sticker-c">ACID HOUSE</span>
+<span class="sticker sticker-d">RESPECT THE DJ</span>
+</div><div aria-hidden="true" class="rig-prop-shelf">
+<div class="front-flyers front-flyers-left">
+<span class="mini-flyer f-cyan">RAVE<br/>ON</span>
+<span class="mini-flyer f-pink">MAYDAY<br/>'96</span>
+<span class="mini-flyer f-gold">ACID<br/>TEST</span>
+</div>
+<div class="front-headphones"><i class="cup cup-left"></i><i class="cup cup-right"></i><b></b><em>PHONES</em></div>
+<div class="front-flyers front-flyers-right">
+<span class="mini-flyer f-lime">TECHNO<br/>ANSWER</span>
+<span class="mini-flyer f-pink">STRICTLY<br/>VINYL</span>
+<span class="mini-flyer f-cyan">BIG<br/>BEAT</span>
+</div>
+</div></section>
+</section>
+<div class="diagnostics-backdrop" hidden="" id="labDrawerBackdrop"></div>
+<aside aria-hidden="true" aria-label="Backspin diagnostics laboratory" class="diagnostics-drawer" hidden="" id="labDrawer">
+<header class="lab-drawer-header">
+<div><span>BACKSPIN LAB / EVIDENCE ON DEMAND</span><strong>DOCKED DIAGNOSTICS LAB</strong><small id="labDrawerStatus">Docked below the instrument; never covers a deck</small></div>
+<button class="button button-small" id="labDrawerCompact">COMPACT</button><button class="button button-small" id="labDrawerClose">CLOSE LAB</button>
+</header>
+<nav aria-label="Diagnostics sections" class="lab-tabs" role="tablist">
+<button aria-selected="true" class="lab-tab is-active" data-lab-tab="health" role="tab">HEALTH</button>
+<button aria-selected="false" class="lab-tab" data-lab-tab="pressure" role="tab">VISUAL PRESSURE</button>
+<button aria-selected="false" class="lab-tab" data-lab-tab="fault" role="tab">FAULTS</button>
+<button aria-selected="false" class="lab-tab" data-lab-tab="ledger" role="tab">LEDGER</button>
+</nav>
+<div class="lab-drawer-content" id="labDrawerContent"></div>
+</aside>
+<section aria-labelledby="stressTitle" class="panel stress-panel">
+<div class="panel-title-row">
+<div><p class="section-kicker">VISUAL PRESSURE LANE</p><h2 id="stressTitle">CRT Signal Tunnel / Visual Pressure Lab</h2></div>
+<span class="pill pill-ok" id="visualStatePill">RUNNING</span>
+</div>
+<div class="stress-grid">
+<div aria-label="Three-dimensional stress scene" class="visual-host" id="visualHost"></div>
+<div class="stress-controls">
+<div class="control-block">
+<div class="control-label-row"><label for="stressLevel">Visual pressure</label><output id="stressValue">35%</output></div>
+<input id="stressLevel" max="100" min="0" step="1" type="range" value="35"/>
+</div>
+<label class="toggle"><input id="cpuBurn" type="checkbox"/> Add main-thread burn</label>
+<div class="button-row"><button class="button button-warn" id="killVisual">KILL VISUALS</button><button class="button" disabled="" id="recoverVisual">RECOVER</button></div>
+<p class="stress-note">This WebGL2 signal tunnel is now displayed as the booth’s optional CRT source. Pressure, kill, and recovery tests may trigger automatic visual downshift while the audio engine keeps running.</p>
+</div>
+</div>
+</section>
+<section aria-labelledby="healthTitle" class="panel health-panel">
+<div class="panel-title-row">
+<div><p class="section-kicker">EVIDENCE / NOT VIBES</p><h2 id="healthTitle">Dual Kernel Health</h2></div>
+<button class="button button-small" disabled="" id="exportEvidence">EXPORT JSON</button>
+</div>
+<div class="metric-grid">
+<article><span>Sample rate</span><strong id="sampleRateMetric">—</strong></article>
+<article><span>Render quantum</span><strong id="quantumMetric">—</strong></article>
+<article><span>Deck A ready / pending</span><strong id="a-region-metric">0 / 0</strong></article>
+<article><span>Deck B ready / pending</span><strong id="b-region-metric">0 / 0</strong></article>
+<article><span>Deck A underruns</span><strong id="a-underrun-metric">0</strong></article>
+<article><span>Deck B underruns</span><strong id="b-underrun-metric">0</strong></article>
+<article><span>Callback peak A / B</span><strong id="callbackMetric">—</strong></article>
+<article><span>Crossfader</span><strong id="xfadeMetric">CENTER</strong></article>
+<article><span>Tempo A / B</span><strong id="tempoMetric">— / —</strong></article>
+<article><span>Master level</span><strong id="masterMetric">—</strong></article>
+<article><span>Recorder</span><strong id="recordingMetric">READY</strong></article>
+<article><span>Visual FPS</span><strong id="fpsMetric">—</strong></article>
+<article><span>Telemetry age A / B</span><strong id="audioAgeMetric">—</strong></article>
+</div>
+<div class="fault-lab">
+<div><h3>Fault Injection</h3><p>Target one preparation lane while the other deck keeps its own timeline.</p></div>
+<label>Target<select disabled="" id="faultDeck"><option value="A">Deck A</option><option value="B">Deck B</option></select></label>
+<label>Provider delay<select disabled="" id="providerDelay"><option value="0">0 ms</option><option value="25">25 ms</option><option value="100">100 ms</option><option value="250">250 ms</option><option value="500">500 ms</option></select></label>
+<button class="button button-warn" disabled="" id="dropRegion">DROP NEXT REGION</button>
+<button class="button" disabled="" id="forceSeek">GENERATION SEEK</button>
+</div>
+<div class="event-log-shell">
+<div class="event-log-title"><span>Event Ledger</span><button class="text-button" id="clearLog">clear</button></div>
+<ol aria-live="polite" class="event-log" id="eventLog"></ol>
+</div>
+</section>
+</main>
+<footer><strong>BACKSPIN LAW:</strong> Metadata may be rebuilt, queues may be recovered, and missing files may be repaired. The local audio blob remains the only authority that can feed a deck. <span>Trash is reversible until explicitly purged.</span></footer>
+<script src="./app.js" type="module"></script>
+</body>
+</html>

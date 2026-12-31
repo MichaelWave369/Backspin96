@@ -1,0 +1,131 @@
+
+/* Phase 5D.1a — prop visibility, practical-light readability, and offline contrast repair. */
+
+/* Preserve a dedicated front-bezel strip for prop culture without covering controls. */
+.mode-booth .physical-rig-frame.tactile-rig,
+.mode-lab .physical-rig-frame.tactile-rig{
+  padding-bottom:42px;
+  overflow:visible;
+}
+.rig-prop-shelf{
+  position:absolute; left:18px; right:18px; bottom:4px; height:34px; z-index:8;
+  display:grid; grid-template-columns:1fr 120px 1fr; align-items:end; gap:18px;
+  pointer-events:none; border-top:1px solid #ffffff0a;
+  background:linear-gradient(180deg,transparent,#0302038f 40%,#09070a 100%);
+  box-shadow:0 -5px 16px #0007, inset 0 1px #ffffff08;
+}
+.front-flyers{display:flex;align-items:end;gap:4px;padding:0 8px 2px}.front-flyers-right{justify-content:flex-end}
+.mini-flyer{
+  width:47px;height:30px;padding:4px 3px;display:grid;align-content:center;border:1px solid #ffffff28;
+  color:#fff;font:900 6px/1.02 ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase;
+  box-shadow:0 6px 10px #000b;transform-origin:bottom center;text-shadow:0 1px #000;
+}
+.mini-flyer:nth-child(1){transform:rotate(-5deg)}.mini-flyer:nth-child(2){transform:rotate(2deg)}.mini-flyer:nth-child(3){transform:rotate(6deg)}
+.f-cyan{background:linear-gradient(145deg,#10313a,#071014);color:#6ff2ff}.f-pink{background:linear-gradient(145deg,#42132f,#13070f);color:#ff8bd9}.f-gold{background:linear-gradient(145deg,#44350f,#130f05);color:#ffd86e}.f-lime{background:linear-gradient(145deg,#273b14,#0b1206);color:#caff76}
+.front-headphones{position:relative;width:110px;height:37px;justify-self:center;filter:drop-shadow(0 8px 8px #000);transform:translateY(1px)}
+.front-headphones .cup{position:absolute;bottom:0;width:29px;height:28px;border:4px solid #252027;border-radius:48%;background:radial-gradient(circle at 45% 35%,#665867,#171318 56%,#050405 78%);box-shadow:inset 0 0 7px #000,0 0 0 1px #716274}
+.front-headphones .cup-left{left:6px;transform:rotate(12deg)}.front-headphones .cup-right{right:6px;transform:rotate(-12deg)}
+.front-headphones b{position:absolute;left:24px;right:24px;top:0;height:27px;border:5px solid #2d252e;border-bottom:none;border-radius:38px 38px 0 0;box-shadow:inset 0 0 0 1px #726476}
+.front-headphones em{position:absolute;left:0;right:0;bottom:-2px;text-align:center;color:#b998bc;font:900 5px ui-monospace,monospace;letter-spacing:.12em;font-style:normal}
+
+/* Raise crates into the visible lower side margins and improve sleeve contrast. */
+.record-crate{
+  bottom:12.5%; width:166px; height:148px; z-index:2;
+  border-color:#5a424c; background:linear-gradient(180deg,#33262d,#100c10 58%,#050406),repeating-linear-gradient(90deg,#ffffff14 0 1px,transparent 1px 24px);
+  box-shadow:0 24px 42px #000e,inset 0 0 36px #000,inset 0 2px #ffffff16;
+}
+.crate-left{left:.4%;transform:perspective(700px) rotateX(13deg) rotate(-4deg)}
+.crate-right{right:.4%;transform:perspective(700px) rotateX(13deg) rotate(4deg)}
+.record-crate .sleeve{bottom:53px;width:66px;height:87px;font-size:9px;filter:brightness(1.16) saturate(1.18)}
+.record-crate .sleeve-a{left:13px}.record-crate .sleeve-b{left:50px}.record-crate .sleeve-c{left:87px}
+.record-crate .crate-label{font-size:11px;bottom:11px;left:10px;box-shadow:0 0 12px #ffba3d22,0 7px 16px #000}
+.crate-front-badge{position:absolute;right:8px;bottom:10px;color:#a894a7;font:900 6px ui-monospace,monospace;letter-spacing:.09em;transform:rotate(-90deg);transform-origin:right bottom}
+
+/* Remove the hidden center flyer fan/headphone duplicates; visible versions now live on the rig bezel. */
+.world-room>.flyer-fan,.world-room>.headphones-prop{display:none}
+
+/* Lamps now read as lamps: articulated arms, feet, shades, and visible warm pools. */
+.practical-lamp{bottom:25%;width:132px;height:190px;z-index:2;opacity:.92;filter:drop-shadow(0 20px 26px #000f)}
+.lamp-left{left:4.3%;transform:rotate(-4deg)}.lamp-right{right:4.3%;transform:scaleX(-1) rotate(-4deg)}
+.practical-lamp .shade{right:4px;top:18px;width:76px;height:50px;border-width:4px;border-bottom-width:8px;background:linear-gradient(180deg,#312a30,#0b090c 68%,#030203);box-shadow:inset 0 2px #ffffff10,0 8px 15px #0009}
+.practical-lamp .shade:after{content:"";position:absolute;left:12px;right:12px;bottom:-8px;height:8px;border-radius:50%;background:#ffb15f;opacity:.72;box-shadow:0 0 13px 6px #ff9f4a48}
+.practical-lamp .bulb{right:12px;top:46px;width:66px;height:66px;opacity:calc(.46 + (var(--warm-practical) / 100) * .42)}
+.practical-lamp:after{display:none}
+.practical-lamp .lamp-base{position:absolute;left:4px;bottom:0;width:57px;height:13px;border-radius:50%;background:linear-gradient(#413740,#0b090c 58%,#030203);border:2px solid #4c404c;box-shadow:0 9px 15px #000d,inset 0 1px #ffffff12}
+.practical-lamp .lamp-arm{position:absolute;left:28px;width:5px;background:linear-gradient(90deg,#111,#494149,#111);border-radius:5px;transform-origin:bottom center;box-shadow:0 3px 4px #000}
+.practical-lamp .arm-a{bottom:10px;height:92px;transform:rotate(12deg)}
+.practical-lamp .arm-b{left:57px;bottom:91px;height:72px;transform:rotate(52deg)}
+.practical-lamp .lamp-pool{position:absolute;right:-45px;top:65px;width:180px;height:90px;border-radius:50%;background:radial-gradient(ellipse,rgba(255,185,101,.23),rgba(255,139,55,.09) 44%,transparent 72%);filter:blur(8px);opacity:calc(.45 + (var(--warm-practical) / 100) * .35)}
+
+/* Stronger visible decals. */
+.deck-sticker-pass .sticker{font-size:7px;padding:5px 7px;opacity:1;border-color:#ffffff32;text-shadow:0 1px #000;box-shadow:0 7px 12px #000d, inset 0 1px #ffffff0d}
+.deck-sticker-pass .sticker-a{left:4.5%;bottom:1.3%}.deck-sticker-pass .sticker-b{right:4.5%;bottom:1.3%}.deck-sticker-pass .sticker-c{right:17%;bottom:1.4%}.deck-sticker-pass .sticker-d{left:17%;bottom:1.5%}
+
+/* Offline / pre-audio contrast: controls remain visibly physical, while still clearly disabled. */
+.hardware-button:disabled,.hardware-pad:disabled{opacity:.62;color:#a49aa7;border-color:#4d444f;background:linear-gradient(#211d23,#09070a 60%,#151116);filter:none}
+.hardware-button:disabled.hardware-start{color:#a9cf8e;border-color:#405236}.hardware-button:disabled.hardware-cue{color:#d4b687;border-color:#5a4733}.hardware-button:disabled.hardware-load{color:var(--deck-color);border-color:color-mix(in srgb,var(--deck-color),#332b36 75%)}
+.hardware-pitch input:disabled,.hardware-fader-control input:disabled,.hardware-crossfader:disabled{opacity:.72}
+.hardware-deck-top output,.hardware-mixer-brand,.hardware-knob-control,.hardware-fader-control{filter:brightness(1.12)}
+.hardware-knob-control output{color:#c0b1c2}.hardware-mixer-footer{color:#88788c}
+.hardware-deck,.hardware-mixer{box-shadow:inset 0 0 43px #000,0 12px 28px #000c,0 0 0 1px #2e2730}
+
+/* Lab remains closed by startup policy; when opened, foreground props politely recede. */
+body[data-lab-open=true] .record-crate,body[data-lab-open=true] .practical-lamp{opacity:.32;filter:saturate(.55) brightness(.7)}
+body[data-lab-open=true] .rig-prop-shelf{opacity:.22}
+body[data-booth-frame=rig] .record-crate{opacity:.18;transform:scale(.86)}
+body[data-booth-frame=rig] .rig-prop-shelf{opacity:.52}
+body[data-booth-frame=rig] .practical-lamp{opacity:.28}
+
+@media(max-width:1439px){
+  .record-crate{width:132px;height:119px;bottom:14%}.record-crate .sleeve{transform:scale(.86);transform-origin:bottom left}.practical-lamp{transform:scale(.78);transform-origin:bottom left}.lamp-right{transform:scaleX(-1) scale(.78)}
+}
+
+
+/* ---------- Phase 5D.1c: authoritative drawer visibility + hero-prop lock ---------- */
+.diagnostics-drawer[hidden],
+.diagnostics-backdrop[hidden]{display:none !important}
+body[data-view-mode=booth] .diagnostics-drawer[hidden]{height:0 !important; min-height:0 !important}
+
+/* Promote the front hero headphones so they unmistakably read in the frame. */
+.rig-prop-shelf{
+  left:12px; right:12px; bottom:5px; height:40px;
+  grid-template-columns:1fr 154px 1fr; gap:14px;
+}
+.front-headphones{
+  width:144px; height:46px; transform:translateY(-6px) translateX(-92px) rotate(-7deg);
+  filter:drop-shadow(0 10px 12px #000c); opacity:.98;
+}
+.front-headphones .cup{width:33px; height:32px; border-width:5px; box-shadow:inset 0 0 9px #000,0 0 0 1px #85778b, 0 5px 10px #000b}
+.front-headphones .cup-left{left:10px; transform:rotate(18deg)}
+.front-headphones .cup-right{right:34px; transform:rotate(-18deg)}
+.front-headphones b{left:29px; right:38px; top:-2px; height:31px; border-width:6px; box-shadow:inset 0 0 0 1px #82738a, 0 1px #ffffff10}
+.front-headphones em{right:auto; left:102px; bottom:3px; text-align:left; color:#d2bfd6; font-size:6px; letter-spacing:.14em}
+.front-headphones:after{content:''; position:absolute; left:95px; top:30px; width:78px; height:3px; border-radius:999px; background:linear-gradient(90deg,#2b1e2f,#0f0c10); box-shadow:0 0 0 1px #0007; transform:rotate(14deg)}
+
+/* Raise crate labels and make the crate tops speak louder. */
+.record-crate{bottom:13.8%}
+.record-crate .crate-label{bottom:16px; left:10px; font-size:12px;}
+.record-crate .crate-front-badge{bottom:18px; opacity:.95}
+.record-crate .sleeve{bottom:58px; filter:brightness(1.22) saturate(1.2)}
+
+/* Stronger warm spill across deck surfaces. */
+.physical-rig-frame.tactile-rig::after{
+  content:''; position:absolute; inset:0; pointer-events:none; z-index:1;
+  background:
+    radial-gradient(ellipse 230px 130px at 7% 58%, rgba(255,178,92,.13), rgba(255,139,62,.06) 38%, transparent 62%),
+    radial-gradient(ellipse 230px 130px at 93% 58%, rgba(255,178,92,.13), rgba(255,139,62,.06) 38%, transparent 62%);
+  opacity:calc(.45 + (var(--warm-practical) / 100) * .35);
+}
+.practical-lamp .lamp-pool{
+  width:215px; height:112px; top:60px; right:-58px;
+  background:radial-gradient(ellipse,rgba(255,193,112,.30),rgba(255,151,67,.12) 42%,transparent 72%);
+  filter:blur(9px); opacity:calc(.56 + (var(--warm-practical) / 100) * .34)
+}
+.practical-lamp .shade{box-shadow:inset 0 2px #ffffff12,0 8px 15px #0009,0 0 18px rgba(255,173,87,.08)}
+
+/* When the drawer is open, foreground props politely mute. */
+body[data-lab-open=true] .front-headphones{opacity:.28; transform:translateY(-2px) translateX(-92px) rotate(-7deg)}
+body[data-lab-open=true] .front-flyers{opacity:.28}
+
+/* Performance rig remains cleaner. */
+body[data-booth-frame=rig] .front-headphones{opacity:.42; transform:translateY(-2px) translateX(-80px) rotate(-6deg)}

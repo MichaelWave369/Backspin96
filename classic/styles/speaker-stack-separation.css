@@ -1,0 +1,74 @@
+
+/* Phase 5D.3a — separate the PA cabinets from rack towers and restore visible woofers. */
+
+/* Speakers own the outer lane. */
+.speaker-stack{
+  top:28%;
+  width:132px;
+  height:292px;
+  z-index:1;
+  border-color:#403545;
+  background:linear-gradient(145deg,#1b171e,#050507 72%);
+  box-shadow:inset 0 0 38px #000,0 26px 52px #000d,0 0 0 4px #050407,0 0 24px rgba(149,73,173,.06);
+}
+.speaker-left{left:.7%}
+.speaker-right{right:.7%}
+.speaker-stack:before,.speaker-stack:after{
+  left:15px;right:15px;
+  border-width:6px;
+  box-shadow:inset 0 0 22px #000,0 0 0 2px #29212c,0 0 18px rgba(126,58,143,.08);
+}
+.speaker-stack:before{top:18px;height:100px}
+.speaker-stack:after{top:132px;height:100px}
+.speaker-stack strong{bottom:12px;color:#807487;text-shadow:0 1px #000}
+
+/* Rack towers move inward and lower, beside the cabinets instead of on top of them. */
+.rack{
+  top:48%;
+  width:72px;
+  height:188px;
+  padding:8px 6px;
+  z-index:2;
+  border-color:#3a303d;
+  background:linear-gradient(90deg,#0a090b,#242026 48%,#080709);
+  box-shadow:0 20px 42px #000d,inset 0 0 26px #000,0 0 14px rgba(191,71,219,.05);
+}
+.rack-left{left:8.5%;transform:perspective(500px) rotateY(6deg)}
+.rack-right{right:8.5%;transform:perspective(500px) rotateY(-6deg)}
+.rack i{height:42px;margin-bottom:6px}
+.rack i::after{margin:6px;box-shadow:13px 0 #91ff5a,26px 0 #53e9ff,0 13px #ff45cb}
+.rack span{font-size:6px}
+
+/* Keep the small processor consoles below the speaker lane. */
+.side-console{top:66%;z-index:3;width:88px;height:130px}
+.console-left{left:3.2%}
+.console-right{right:3.2%}
+
+/* Add a slim visible gap between the speaker and rack lanes. */
+.speaker-left::marker,.speaker-right::marker{content:none}
+.world-room:after{
+  content:"";position:absolute;left:7.2%;right:7.2%;top:28%;height:42%;pointer-events:none;
+  border-left:1px solid rgba(255,255,255,.025);border-right:1px solid rgba(255,255,255,.025);
+  mask-image:linear-gradient(transparent,#000 18% 82%,transparent);
+}
+
+/* Reactive movement remains on the exposed drivers. */
+.speaker-stack:before,.speaker-stack:after{will-change:transform,filter}
+
+/* Full Booth shows both side-stage lanes; Rig view politely fades them. */
+body[data-booth-frame=rig] .speaker-stack{opacity:.34}
+body[data-booth-frame=rig] .rack{opacity:.3;transform:scale(.94)}
+body[data-lab-open=true] .speaker-stack{opacity:.4}
+body[data-lab-open=true] .rack{opacity:.32}
+
+@media(max-width:1640px){
+  .speaker-stack{width:116px;height:266px}
+  .speaker-left{left:.35%}.speaker-right{right:.35%}
+  .speaker-stack:before,.speaker-stack:after{left:14px;right:14px}
+  .speaker-stack:before{height:88px}.speaker-stack:after{top:120px;height:88px}
+  .rack-left{left:8.2%}.rack-right{right:8.2%}
+}
+
+@media(max-width:1439px){
+  .speaker-stack,.rack,.side-console{display:none}
+}

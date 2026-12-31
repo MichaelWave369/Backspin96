@@ -1,0 +1,87 @@
+
+/* Phase 5D.3 — reactive booth life. Presentation only; no control authority. */
+:root{
+  --life-a: calc(var(--reactive-a,0) / 100);
+  --life-b: calc(var(--reactive-b,0) / 100);
+  --life-master: calc(var(--reactive-master,0) / 100);
+}
+
+.ambient-life-layer{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;isolation:isolate}
+.haze-band{position:absolute;left:8%;right:8%;height:24%;border-radius:50%;filter:blur(28px);opacity:.17;mix-blend-mode:screen;will-change:transform,opacity}
+.haze-a{top:18%;background:radial-gradient(ellipse,rgba(49,225,255,.18),rgba(102,35,126,.10) 42%,transparent 70%);animation:hazeDriftA 16s ease-in-out infinite alternate}
+.haze-b{top:48%;background:radial-gradient(ellipse,rgba(255,145,69,.13),rgba(223,73,255,.10) 45%,transparent 72%);animation:hazeDriftB 21s ease-in-out infinite alternate}
+@keyframes hazeDriftA{from{transform:translate3d(-2%,0,0) scale(1)}to{transform:translate3d(3%,3%,0) scale(1.08)}}
+@keyframes hazeDriftB{from{transform:translate3d(2%,2%,0) scale(1.06)}to{transform:translate3d(-3%,-1%,0) scale(.98)}}
+
+.dust-motes{position:absolute;inset:6% 4% 18%;opacity:calc(.16 + var(--life-master)*.20);transition:opacity .18s ease}
+.dust-motes i{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);width:calc(var(--s)*1px);height:calc(var(--s)*1px);border-radius:50%;background:rgba(255,231,211,.66);box-shadow:0 0 7px rgba(255,183,128,.32);animation:moteFloat calc(9s + var(--mote)*.31s) ease-in-out infinite alternate;animation-delay:calc(var(--mote)*-.47s)}
+.dust-motes i:nth-child(3n){background:rgba(96,234,255,.62);box-shadow:0 0 7px rgba(54,234,255,.30)}
+.dust-motes i:nth-child(4n){background:rgba(238,105,255,.62);box-shadow:0 0 7px rgba(228,79,246,.28)}
+@keyframes moteFloat{0%{transform:translate3d(0,10px,0);opacity:.18}48%{opacity:.82}100%{transform:translate3d(18px,-22px,0);opacity:.24}}
+
+.rear-led-strip{position:absolute;left:22%;right:22%;bottom:23.2%;height:8px;display:grid;grid-template-columns:repeat(12,1fr);gap:8px;opacity:.36;filter:blur(.1px)}
+.rear-led-strip i{border-radius:999px;background:#39243e;box-shadow:inset 0 0 5px #000;animation:ledIdle 5.2s ease-in-out infinite}
+.rear-led-strip i:nth-child(3n+1){background:rgba(54,234,255,calc(.18 + var(--life-a)*.66));box-shadow:0 0 calc(3px + var(--reactive-a)*.08px) rgba(54,234,255,.36)}
+.rear-led-strip i:nth-child(3n+2){background:rgba(238,91,255,calc(.17 + var(--life-master)*.62));box-shadow:0 0 calc(3px + var(--reactive-master)*.07px) rgba(238,91,255,.32)}
+.rear-led-strip i:nth-child(3n){background:rgba(255,173,71,calc(.18 + var(--life-b)*.66));box-shadow:0 0 calc(3px + var(--reactive-b)*.08px) rgba(255,173,71,.34)}
+.rear-led-strip i:nth-child(2n){animation-delay:-2.6s}
+@keyframes ledIdle{0%,100%{transform:scaleY(.72);opacity:.55}50%{transform:scaleY(1);opacity:1}}
+
+.room-status-beacon{position:absolute;top:6.4%;width:7px;height:7px;border-radius:50%;opacity:.28;box-shadow:0 0 10px currentColor}
+.beacon-a{left:25%;color:#36eaff;background:currentColor}.beacon-b{right:25%;color:#ffad47;background:currentColor}
+body.deck-a-playing .beacon-a{opacity:calc(.38 + var(--life-a)*.62);animation:beaconPulseA 1.35s ease-in-out infinite}
+body.deck-b-playing .beacon-b{opacity:calc(.38 + var(--life-b)*.62);animation:beaconPulseB 1.35s ease-in-out infinite}
+@keyframes beaconPulseA{50%{box-shadow:0 0 calc(12px + var(--reactive-a)*.12px) currentColor;transform:scale(1.18)}}
+@keyframes beaconPulseB{50%{box-shadow:0 0 calc(12px + var(--reactive-b)*.12px) currentColor;transform:scale(1.18)}}
+
+/* Speaker cones breathe very slightly with their own channel energy. */
+.speaker-stack:before,.speaker-stack:after{transform-origin:center;transition:transform 42ms linear,filter 90ms linear;will-change:transform,filter}
+.speaker-left:before{transform:scale(calc(1 + var(--life-a)*.018));filter:brightness(calc(1 + var(--life-a)*.12))}
+.speaker-left:after{transform:scale(calc(1 + var(--life-a)*.025));filter:brightness(calc(1 + var(--life-a)*.16))}
+.speaker-right:before{transform:scale(calc(1 + var(--life-b)*.018));filter:brightness(calc(1 + var(--life-b)*.12))}
+.speaker-right:after{transform:scale(calc(1 + var(--life-b)*.025));filter:brightness(calc(1 + var(--life-b)*.16))}
+body.deck-a-playing .speaker-left{box-shadow:inset 0 0 35px #000,0 24px 50px #000c,0 0 calc(8px + var(--reactive-a)*.10px) rgba(54,234,255,.10)}
+body.deck-b-playing .speaker-right{box-shadow:inset 0 0 35px #000,0 24px 50px #000c,0 0 calc(8px + var(--reactive-b)*.10px) rgba(255,173,71,.10)}
+
+/* Rack / console activity stays visual and bounded. */
+.side-console i,.rack i{transform-origin:left center;transition:opacity 80ms linear,filter 80ms linear}
+.console-left i:nth-of-type(1),.rack-left i:nth-of-type(1){opacity:calc(.22 + var(--life-a)*.78);filter:brightness(calc(.9 + var(--life-a)*.75))}
+.console-left i:nth-of-type(2),.rack-left i:nth-of-type(2){opacity:calc(.18 + var(--life-master)*.72);filter:brightness(calc(.86 + var(--life-master)*.68))}
+.console-left i:nth-of-type(3),.rack-left i:nth-of-type(3){opacity:calc(.16 + var(--life-a)*.62)}
+.console-right i:nth-of-type(1),.rack-right i:nth-of-type(1){opacity:calc(.22 + var(--life-b)*.78);filter:brightness(calc(.9 + var(--life-b)*.75))}
+.console-right i:nth-of-type(2),.rack-right i:nth-of-type(2){opacity:calc(.18 + var(--life-master)*.72);filter:brightness(calc(.86 + var(--life-master)*.68))}
+.console-right i:nth-of-type(3),.rack-right i:nth-of-type(3){opacity:calc(.16 + var(--life-b)*.62)}
+
+/* Practical lights have tiny analog flutter, never strobe. */
+.practical-lamp .bulb{animation:practicalFlutter 7.6s ease-in-out infinite alternate}
+.lamp-right .bulb{animation-delay:-3.7s}
+@keyframes practicalFlutter{0%,14%,33%,100%{filter:brightness(1)}17%{filter:brightness(.96)}35%{filter:brightness(1.025)}62%{filter:brightness(.985)}}
+
+/* CRT gets a restrained rolling phosphor shimmer while either deck is active. */
+.crt-screen:after{content:"";position:absolute;left:0;right:0;top:-18%;height:16%;z-index:11;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(143,233,255,.018),rgba(255,118,232,.024),transparent);opacity:0;mix-blend-mode:screen}
+body.deck-a-playing .crt-screen:after,body.deck-b-playing .crt-screen:after{opacity:.8;animation:phosphorRoll 8.8s linear infinite}
+@keyframes phosphorRoll{to{transform:translateY(760%)}}
+
+/* State callouts stay understated. */
+body.recording-active .crt-power i{background:#ff4b69;box-shadow:0 0 10px #ff4b69,0 0 22px rgba(255,67,102,.45)}
+body.recording-active .warehouse-sign.sign-right{animation:recordingSign 2.4s ease-in-out infinite}
+@keyframes recordingSign{50%{filter:brightness(1.08)}}
+body.automix-active .underdesk-glow{animation:autoMixGlow 2s ease-in-out infinite}
+@keyframes autoMixGlow{50%{opacity:.9;transform:scaleX(1.035)}}
+
+/* Performance and protection parity. */
+body[data-booth-frame=rig] .dust-motes{opacity:.06}
+body[data-booth-frame=rig] .haze-band{opacity:.08}
+body[data-lab-open=true] .ambient-life-layer{opacity:.32}
+.crt-effects-reduced .dust-motes,.crt-effects-reduced .haze-band{opacity:.05}
+.crt-effects-reduced .rear-led-strip{opacity:.14}
+.crt-effects-off .ambient-life-layer{display:none!important}
+.crt-effects-off .speaker-stack:before,.crt-effects-off .speaker-stack:after{transform:none!important;filter:none!important}
+.crt-effects-off .practical-lamp .bulb{animation:none!important}
+.crt-effects-off .crt-screen:after{display:none!important}
+
+@media(prefers-reduced-motion:reduce){
+  .haze-band,.dust-motes i,.rear-led-strip i,.room-status-beacon,.practical-lamp .bulb,.crt-screen:after,.warehouse-sign.sign-right,.underdesk-glow{animation:none!important}
+  .speaker-stack:before,.speaker-stack:after{transform:none!important}
+  .ambient-life-layer{opacity:.28}
+}
