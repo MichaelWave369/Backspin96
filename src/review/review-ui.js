@@ -28,3 +28,6 @@ byId('review').addEventListener('click',()=>{
   catch(error){resetResult('Refused: '+error.message);}
 });
 byId('clear').addEventListener('click',()=>{changed();text.value='';file.value='';synthetic.checked=false;});
+
+// Controls are inert until the module and all handlers have initialized.
+for(const el of [source,kind,text,file,byId('example'),byId('review'),byId('clear')])el.disabled=false;

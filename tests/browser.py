@@ -142,8 +142,8 @@ def exercise(engine, url):
         for venue, name in [('warehouse',"Warehouse '96"),('reactor','Underground Reactor'),
                             ('rooftop','Neon Rooftop'),('home','Infinite Home Rave Chamber'),
                             ('festival','Outdoor Festival')]:
-            page.locator('#venuePreset').select_option(venue)
             if page.locator('#warehouse').is_visible():
+                page.locator('#venuePreset').select_option(venue)
                 expect(page.locator('#venueTitle')).to_have_text(name)
             else:
                 expect(page.locator('#roomInfo')).to_contain_text('unavailable')
@@ -151,6 +151,7 @@ def exercise(engine, url):
         button('Stop all Esc').click()
         # Read-only source-shaped metadata is reviewed in a separate page.
         page.goto(url+'src/review/index.html')
+        expect(page.locator('#example')).to_be_enabled()
         page.locator('#example').click()
         page.locator('#review').click()
         expect(page.locator('#output')).to_contain_text('PROPOSED_LOCAL_SCHEMA_FIXTURE')
