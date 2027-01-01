@@ -13,7 +13,7 @@ export function installPerformanceControls({s,m,actions,enable,paint,notice}){
  const host=()=>{if(s.human!=='host'||s.commons?.enabled)throw Error('Local host control required. Take over before using performance controls.')}
  const selectedDeck=()=>q('mixFxDeck').value
  const killName=band=>'kill'+band[0].toUpperCase()+band.slice(1)
- function clear(){revision++;review.clear();previewed=false;q('mixPreviewSummary').textContent='Select a mode and preview one transition.';refresh()}
+ function clear(message='Review cleared. Select a mode to preview.'){revision++;review.clear();previewed=false;q('mixStatus').textContent=message;q('mixPreviewSummary').textContent='Select a mode and preview one transition.';refresh()}
  function refresh(){
    const allowed=s.human==='host'&&!s.commons?.enabled
    q('mixControls').disabled=!allowed
@@ -82,8 +82,8 @@ export function installPerformanceControls({s,m,actions,enable,paint,notice}){
        const index=Number(q('mixSamplePad').value),pad=s.pads[index]
        if(!pad)throw Error('Capture a pad in MashLab first.')
        const morph=effect==='reverse'?1:Number(q('mixMorph')?.value??.5)
-       const epoch=actions.capture(),version=revision;busy=true;refresh()
-       try{await enable();actions.check(epoch);host();if(version!==revision||s.pads[index]!==pad||Number(q('mixSamplePad').value)!==index||(effect!=='reverse'&&Number(q('mixMorph')?.value??.5)!==morph))throw Error('Pad changed. Select again.');s.action('Mix','sampleMorph',{index,morph});status(effect==='reverse'?'Reverse pad triggered.':'Forward/reverse morph pad triggered.')}
+       const epoch=actions.capture(),version=revision,scope=s.transitionRevision;busy=true;refresh()
+       try{await enable();actions.check(epoch);host();if(version!==revision||scope!==s.transitionRevision||s.pads[index]!==pad||Number(q('mixSamplePad').value)!==index||(effect!=='reverse'&&Number(q('mixMorph')?.value??.5)!==morph))throw Error('Pad changed. Select again.');s.action('Mix','sampleMorph',{index,morph});status(effect==='reverse'?'Reverse pad triggered.':'Forward/reverse morph pad triggered.')}
        finally{busy=false;paint();refresh()}
      }
    }catch(err){status(String(err.message||err));refresh()}

@@ -89,18 +89,28 @@ export class Console96 {
     this.pads=structuredClone(initial.pads)
     for(const [id,state] of Object.entries(initial.decks)){
       const d=this.m.decks[id]
-      if(!state.track){this.m.unload(id);continue}
-      this.m.load(id,this.tracks.get(state.track))
+      if(!state.track)this.m.unload(id)
+      else this.m.load(id,this.tracks.get(state.track))
       const {track,token,playing,...rest}=structuredClone(state)
       Object.assign(d,{killLow:false,killMid:false,killHigh:false,fxPreset:`dry`,fxAmount:1},rest)
       d.owner='host'
       for(const k of ['low','mid','high','gain','filter','echo','tempo']) this.m.adjust(id,k,d[k])
+      if(!state.track)continue
       this.m.post(d,'seek',d.position)
       this.m.loop(id,d.loop)
       if(playing)this.m.play(id,true)
     }
     this.replay={at:this.now,index:0}
     this.log.push('replay',{status:'start'})
+    this.paint()
+  }
+  setHuman(role){
+    if(!['host','guest'].includes(role))throw Error('Invalid local role.')
+    this.transitionRevision++
+    this.agent.stop(this.now,'scope change')
+    this.commons?.permit(false)
+    this.replay=null
+    this.human=role
     this.paint()
   }
   assign(id,owner,delay=0){

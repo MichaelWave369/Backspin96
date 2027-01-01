@@ -24,3 +24,14 @@ test('take replay retains underlying knob, cut/FX state and sample morph recipe'
  s.action('A','low',-9);s.action('A','fxPreset','dry');s.playTake();assert.equal(m.decks.A.low,5);assert.equal(m.decks.A.killLow,true);assert.equal(m.decks.A.fxPreset,'filter')
  m.ctx.currentTime=2.2;s.tick();assert.equal(m.decks.A.killLow,false);assert.equal(m.decks.A.fxAmount,.2);assert.equal(samples.at(-1)[4],1)
 })
+
+
+test('a take begun with an unloaded deck restores its captured cut and FX before later selection',()=>{
+ const {s,m,t}=booth();m.unload('A');s.action('A','killLow',false);s.action('A','fxPreset','dry');s.takeStart();m.ctx.currentTime=1.1;s.action('A','select',t.id);m.ctx.currentTime=2;s.takeEnd()
+ s.action('A','killLow',true);s.action('A','fxPreset','wash');s.playTake();assert.equal(m.decks.A.track,null);assert.equal(m.decks.A.killLow,false);assert.equal(m.decks.A.fxPreset,'dry')
+ m.ctx.currentTime=2.2;s.tick();assert.equal(m.decks.A.track,t);assert.equal(m.decks.A.killLow,false);assert.equal(m.decks.A.fxPreset,'dry')
+})
+
+test('host guest host roundtrip changes the transition revision on each explicit role change',()=>{
+ const {s}=booth(),initial=s.transitionRevision;s.setHuman('guest');s.setHuman('host');assert.equal(s.human,'host');assert.equal(s.transitionRevision,initial+2)
+})

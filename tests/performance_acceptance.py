@@ -90,8 +90,17 @@ def exercise_performance(engine,url):
         click('#stop');page.evaluate('releaseResume()');page.wait_for_timeout(400)
         assert page.evaluate('sampleBuffers.length')==2
         quiet();result('stop invalidates deferred sample activation')
+        # A role roundtrip must invalidate the exact deferred operation as well.
+        page.evaluate('''async()=>{delete window.releaseResume;await output.context.suspend();const resume=AudioContext.prototype.resume;
+            AudioContext.prototype.resume=function(){AudioContext.prototype.resume=resume;return new Promise(resolve=>window.releaseResume=()=>resume.call(this).then(resolve))}}''')
+        click('[data-mix-op=sample][data-effect=reverse]');wait('typeof window.releaseResume==="function"')
+        click('button[data-dialog=settings]');click('[data-action=userguest]');click('[data-action=userhost]');click('#close')
+        page.evaluate('releaseResume()');page.wait_for_timeout(400);assert page.evaluate('sampleBuffers.length')==2
+        quiet();result('role roundtrip invalidates deferred sample activation')
         at('#mixTransition').select_option('blend-4');at('#mixAutoSync').select_option('required');at('#mixSyncDeck').select_option('B');click('#mixPreview')
         expect(at('#mixPreviewSummary')).to_contain_text('nominal tempo match');expect(at('#mixArm')).to_be_enabled();quiet()
+        click('button[data-dialog=settings]');click('[data-action=userguest]');click('[data-action=userhost]');click('#close');expect(at('#mixArm')).to_be_disabled()
+        click('#mixPreview');expect(at('#mixArm')).to_be_enabled()
         at('#mixTransition').select_option('cut');expect(at('#mixArm')).to_be_disabled()
         at('#mixTransition').select_option('blend-4');click('#mixPreview');click('#mixArm')
         expect(at('#line')).to_contain_text('Handoff complete',timeout=12000)

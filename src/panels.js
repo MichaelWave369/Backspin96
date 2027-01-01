@@ -14,7 +14,7 @@ const action=(key,text,attr='')=>`<button data-action="${key}" ${attr}>${text}</
 const val=id=>$('#'+id).value.trim()
 const listIds=decks.map(k=>'<option>'+k+'</option>').join('')
 const rules='Audience votes and optional technical points are separate, never added. Technical points require at least 80% of the turn covered by counter samples no more than 500 ms apart: one for zero observed overs with no ambiguous counter deltas, one for mean sampled grid error of 60 ms or less. These are approximate shared-output indicators, not artistry or professional audio certification.'
-export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,guard,paint,stop}){
+export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,guard,paint,stop,scopeChange}){
   const modal=$('#modal'),body=$('#dialogBody'),panel=$('#panels')
   let view='booth',trackId='A',wake=null,room=null,festival=new Festival(),team=['Host','Guest']
   let sides=[],round=-1,kind='Human vs agent',startTime=0,watch='North',access='Private',moderated=false
@@ -105,16 +105,16 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
   function addDJ(raw){
     host()
     const dj=appendIdentity(s.djs,raw)
-    if(dj.role==='agent')s.dj=dj
+    if(dj.role==='agent'){scopeChange();s.dj=dj}
     show('agent');paint()
   }
   body.onchange=guard(async e=>{
     const f=e.target,k=f.id
     if(['reduced','mirror','intensity'].includes(k)){options[k]=k==='intensity'?+f.value:f.checked;prefs()}
     if(['fxGuest','padGuest'].includes(k)){host();s[k]=f.checked}
-    if(k==='allowXR'){host();s.commons.permit(f.checked)}
+    if(k==='allowXR'){host();scopeChange();s.commons.permit(f.checked)}
     if(k.startsWith('approve-')){
-      host();clearProposal()
+      host();scopeChange();clearProposal()
       const t=crate.tracks.get(k.slice(8))
       t.approved=f.checked
       if(!t.approved)s.agent.stop(s.now,'revoked')
@@ -153,7 +153,7 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
       $('[data-action=grant]').disabled=true
       await review.commit(enable);modal.close();return
     }
-    if(k==='userhost'||k==='userguest'){s.agent.stop(s.now);s.commons.permit(false);s.human=k.slice(4);show('settings');paint();return}
+    if(k==='userhost'||k==='userguest'){scopeChange();s.setHuman(k.slice(4));show('settings');paint();return}
     if(k.startsWith('load')){s.action(id,'select',val('lib'+id));modal.close();rerender();return}
     if(k.startsWith('import')){modal.close();pick(id);return}
     if(k.startsWith('clear')){s.hot(id,+k.at(-1),true);show('track');return}
@@ -196,7 +196,7 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
       modal.close();paint();notice(s.capture?'Take running · finish in SetLedger.':s.replay?'Replaying take.':'Take saved for this session.');return
     }
     if(k.startsWith('exportDJ')){save('DJ96.json',portableIdentity(s.djs[+k.slice(8)]));return}
-    if(k.startsWith('dj')){host();const dj=s.djs[+k.slice(2)];if(dj?.role!=='agent')throw Error('Choose a scripted profile.');s.dj=dj;paint();show('agent');return}
+    if(k.startsWith('dj')){host();const dj=s.djs[+k.slice(2)];if(dj?.role!=='agent')throw Error('Choose a scripted profile.');scopeChange();s.dj=dj;paint();show('agent');return}
     if(k.startsWith('auto')){
       host(); await enable()
       const dest=k.at(-1),d=m.decks[dest]
@@ -349,7 +349,7 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
         await enable()
         readyForGuests()
         if(plannedSides.some(Boolean))checkAgents()
-        const battle=new Battle({...params,now:s.now,hits:m.hits})
+        const battle=new Battle({...params,now:s.now,hits:m.hits});scopeChange()
         kind=plannedKind;team=plannedTeam;sides=plannedSides;s.battle=battle
         round=-1;s.battleActive=true
         s.log.push('battle-start',params)
@@ -384,7 +384,7 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
         if(!festival.slots.some(x=>x.stage===watch))throw Error('Add a performer to the monitored stage first.')
         if(festival.slots.some(x=>x.stage===watch&&x.role==='agent'))checkAgents()
         if(!festival.slots.length)throw Error('Add a set before starting the lineup.')
-        festival.reset();startTime=s.now+wait;s.live=true;s.cheers=0
+        scopeChange();festival.reset();startTime=s.now+wait;s.live=true;s.cheers=0
         s.log.push('event-start',{startTime,watch,access,venues:{...stageRoom},slots:structuredClone(festival.slots)})
       }
       if(k==='eventStop'){host();stop();notice('Event ended and all decks stopped.')}

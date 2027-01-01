@@ -116,7 +116,7 @@ $('#pick').onchange=guard(async e=>{
  } else notice('Added to crate. Use the track title to load it when ready.')
  ui.rerender()
 })
-ui=installPanels({s,m,crate,options,prefs,pick,save,notice,enable,guard,paint,stop})
+ui=installPanels({s,m,crate,options,prefs,pick,save,notice,enable,guard,paint,stop,scopeChange})
 const library=installLibrary({crate,m,s,actions,enable,notice,paint,ui,save,stop})
 performanceControls=installPerformanceControls({s,m,actions,enable,paint,notice})
 // An activation that began before a stop must not restart a deck on release.
@@ -137,8 +137,15 @@ document.addEventListener('click',e=>{
     e.preventDefault();e.stopImmediatePropagation()
   }
 },true)
+// A role, approval, or event scope roundtrip must not resurrect a pending
+// activation. This invalidates review/async authority without pausing decks.
+function scopeChange(){
+  s.transitionRevision++;actions.invalidate();pending=0
+  if(s.replay)s.replay=null
+  performanceControls?.clear('Scope changed. Preview or select again.');library.cancel();clearManual();paint()
+}
 function stop(){
-  performanceControls?.clear();library.cancel()
+  performanceControls?.clear(`All pending performance controls cancelled.`);library.cancel()
   actions.invalidate();pending=0;paint()
   clearManual()
   s.commons.permit(false);s.stop();ui.cancel();notice('All decks, effects and scheduled performances stopped.')
