@@ -50,6 +50,7 @@ jobs:
           mkdir -p evidence
           node scripts/bench.mjs > evidence/transport.json
           python tests/acceptance.py
+          python tests/performance_acceptance.py
       - name: Preserve synthetic screenshots and raw measurements
         if: always()
         uses: actions/upload-artifact@v4

@@ -17,7 +17,7 @@ export function validatePerformanceAction(id,op,value){
 }
 export function authorizePerformance(s,id,op,value,actor,automated){
  validatePerformanceAction(id,op,value)
- if(automated){if(actor!=='replay'||!s.replay)throw Error('Agent performance controls are not granted.');return}
+ if(automated){if(actor!=='replay'||!s.replay||s.human!=='host'||s.commons?.enabled||s.m.decks[id]?.owner==='guest')throw Error('Agent performance controls are not granted.');return}
  if(s.human!=='host'||actor!=='host'||s.commons?.enabled)throw Error('Local host control required.')
  const deck=s.m.decks[id]
  if(deck&&deck.owner==='guest')throw Error('Return the deck to the host before using performance controls.')

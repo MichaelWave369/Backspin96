@@ -36,9 +36,9 @@ export function installPerformanceControls({s,m,actions,enable,paint,notice}){
    const pad=Number(q('mixSamplePad').value)
    for(const b of root.querySelectorAll('[data-mix-op=sample]'))b.disabled||=!s.pads[pad]
    q('mixPreview').disabled=!allowed||busy||!!s.agent.active
-   q('mixArm').disabled=!allowed||busy||!previewed||!review.pending
+   q('mixArm').disabled=!allowed||busy||!!s.agent.active||!previewed||!review.pending
    q('mixCancel').disabled=!allowed||(!previewed&&!s.agent.active&&!busy)
-   for(const id of ['mixTransition','mixAutoSync','mixSyncDeck'])q(id).disabled=!allowed||busy
+   for(const id of ['mixTransition','mixAutoSync','mixSyncDeck','mixFxDeck','mixSamplePad','mixMorph'])q(id).disabled=!allowed||busy
  }
  root.addEventListener('change',e=>{
    if(['mixTransition','mixAutoSync','mixSyncDeck'].includes(e.target.id)){clear();return}
@@ -83,7 +83,7 @@ export function installPerformanceControls({s,m,actions,enable,paint,notice}){
        if(!pad)throw Error('Capture a pad in MashLab first.')
        const morph=effect==='reverse'?1:Number(q('mixMorph')?.value??.5)
        const epoch=actions.capture(),version=revision;busy=true;refresh()
-       try{await enable();actions.check(epoch);host();if(version!==revision||s.pads[index]!==pad)throw Error('Pad changed. Select again.');s.action('Mix','sampleMorph',{index,morph});status(effect==='reverse'?'Reverse pad triggered.':'Forward/reverse morph pad triggered.')}
+       try{await enable();actions.check(epoch);host();if(version!==revision||s.pads[index]!==pad||Number(q('mixSamplePad').value)!==index||(effect!=='reverse'&&Number(q('mixMorph')?.value??.5)!==morph))throw Error('Pad changed. Select again.');s.action('Mix','sampleMorph',{index,morph});status(effect==='reverse'?'Reverse pad triggered.':'Forward/reverse morph pad triggered.')}
        finally{busy=false;paint();refresh()}
      }
    }catch(err){status(String(err.message||err));refresh()}

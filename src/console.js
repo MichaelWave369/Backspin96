@@ -1,3 +1,4 @@
+import {isPerformanceAction,authorizePerformance} from './performance-action.js'
 import {decks,beatLength,effective,other,loopAt,clamp} from './audio.js'
 import {AgentDeck,describeTransition,limits,nextBeat} from './agent.js'
 import {Ledger} from './session.js'
@@ -91,7 +92,7 @@ export class Console96 {
       if(!state.track){this.m.unload(id);continue}
       this.m.load(id,this.tracks.get(state.track))
       const {track,token,playing,...rest}=structuredClone(state)
-      Object.assign(d,rest)
+      Object.assign(d,{killLow:false,killMid:false,killHigh:false,fxPreset:`dry`,fxAmount:1},rest)
       d.owner='host'
       for(const k of ['low','mid','high','gain','filter','echo','tempo']) this.m.adjust(id,k,d[k])
       this.m.post(d,'seek',d.position)
@@ -125,12 +126,20 @@ export class Console96 {
     if(this.human==='host' && d?.owner==='guest' && !(this.fxGuest&&['filter','echo'].includes(op))) this.assign(id,'host')
   }
   action(id,op,v,actor=this.human,automated=false){
-    if(!automated)this.authorize(id,op)
+    const performanceOp=isPerformanceAction(op)
+    if(performanceOp)authorizePerformance(this,id,op,v,actor,automated)
+    else if(!automated)this.authorize(id,op)
     if(this.human==='guest' && !automated && op==='select')throw Error('Only the host can load crate tracks.')
     const m=this.m,d=m.decks[id]
     if(limits[op] && (typeof v!=='number'||!Number.isFinite(v)||v<limits[op][0]||v>limits[op][1])) throw Error('Value outside control range.')
     if(op==='cross')m.fade(v)
     else if(op==='master')m.setMaster(v)
+    else if(op==='sampleMorph'){
+      const pad=this.pads[v.index],track=this.tracks.get(pad?.id)
+      if(!pad||!track)throw Error('Capture a current pad first.')
+      m.sample(track,pad.start,pad.length,pad.rate,v.morph)
+    }
+    else if(performanceOp)m.adjust(id,op,v)
     else if(op==='pad'){
       const s=this.pads[v]
       if(automated && actor!=='replay' && !this.tracks.get(s?.id)?.approved)throw Error('Pad source is unapproved.')
@@ -169,7 +178,7 @@ export class Console96 {
       this.capture.moves.push({at:m.time-this.capture.start,id,op,v:structuredClone(v)})
       if(this.capture.moves.length>=4096){this.takeEnd();this.notice('Take saved at the 4,096 move limit.')}
     }
-    if(this.battleActive && this.battle && ['play','hot','pad','loop','cross'].includes(op) && !(op==='play'&&!v)){
+    if(this.battleActive && this.battle && ['play','hot','pad','sampleMorph','loop','cross'].includes(op) && !(op==='play'&&!v)){
       const ref=m.decks.A.playing?m.decks.A:m.decks.B
       if(beatLength(ref) && ref.playing && ref.reportAt!=null){
         const beats=(ref.position-ref.grid)/beatLength(ref)

@@ -87,7 +87,7 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
       <div class="row">${action('take',s.capture?'Finish take':'Start take')}${action('replay','Replay take',disabled(!s.take||s.capture))}</div></div>
       <h3>Latest events</h3><div class="eventlist">${s.log.events.slice(-18).reverse().map(e=>`<p>${clock(e.ms/1000)} · ${esc([e.actor,e.type,e.op||e.status||e.reason,e.id,e.reason,e.deltaMs!=null?e.deltaMs+'ms':''].filter(Boolean).join(' '))}</p>`).join('')}</div>`
   }
-  const keys=`<div class="block"><p><kbd>A</kbd> / <kbd>K</kbd> &nbsp; Play or pause A / B</p><p><kbd>S</kbd> / <kbd>L</kbd> &nbsp; Cue to start A / B</p><p><kbd>Space</kbd> &nbsp; Start both or stop from the page background</p><p><kbd>1–4</kbd> / <kbd>5–8</kbd> &nbsp; Set or trigger hot cues. Shift clears.</p><p><kbd>[</kbd> / <kbd>\\</kbd> / <kbd>]</kbd> &nbsp; Cut A, center or B</p><p><kbd>X</kbd> &nbsp; Take over &nbsp; <kbd>Esc</kbd> &nbsp; Stop all and dismiss an open dialog</p></div>
+  const keys=`<div class="block"><p><kbd>A</kbd> / <kbd>K</kbd> &nbsp; Play or pause A / B</p><p><kbd>S</kbd> / <kbd>L</kbd> &nbsp; Cue to start A / B</p><p><kbd>Space</kbd> &nbsp; Start both or stop from the page background</p><p><kbd>1–4</kbd> / <kbd>5–8</kbd> &nbsp; Set or trigger hot cues. Shift clears.</p><p><kbd>[</kbd> / <kbd>\\</kbd> / <kbd>]</kbd> &nbsp; Cut physical left, center or right (Hamster follows direction)</p><p><kbd>X</kbd> &nbsp; Take over &nbsp; <kbd>Esc</kbd> &nbsp; Stop all and dismiss an open dialog</p></div>
     <p>Drag a spinning record to scratch, or cue a paused record by dragging. Drag knobs vertically. Use arrow keys on sliders or double-click to reset. Click a track title to edit its BPM or move the beat grid.</p>`
   function show(type,id=trackId){
     clearProposal();trackId=id
@@ -183,7 +183,7 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
     }
     if(k==='download'){
       host()
-      const data=s.log.export(m,crate.tracks,{...options,identity:s.dj,lineup:festival.slots,access,watch,fxGuest:!!s.fxGuest,padGuest:!!s.padGuest})
+      const data=s.log.export(m,crate.tracks,{...options,identity:s.dj,lineup:festival.slots,access,watch,hamster:!!m.hamster,fxGuest:!!s.fxGuest,padGuest:!!s.padGuest})
       data.take=s.take
       save('SetLedger96-'+Date.now()+'.json',data);return
     }
@@ -224,7 +224,7 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
     <div class="row"><h3>Sample bank</h3><label>Source <select id="sampleSource">${choices(decks,source)}</select></label><label>Beats <select id="beatCount">${choices([1,2,4,8],beats)}</select></label>
     ${action('arm',s.armed?'Cancel capture':'Capture next pad','aria-pressed="'+!!s.armed+'"')}${action('session','Rehearse')}</div>
     <div class="slices">${s.pads.map((p,i)=>action('pad'+i,(i+1)+' · '+(p?esc(crate.tracks.get(p.id).name):'Empty'),disabled(!p&&!s.armed))).join('')}</div>
-    <p>Arm capture and press a pad to store up to eight seconds from the current beat. Press again to play the slice.</p>`
+    <p>Arm capture and press a pad to store up to eight seconds from the current beat. Press again to play the slice. Use Battle Mixer for reverse or forward/reverse morph.</p>`
   }
   function djMenu(id,preferred){
     return `<select id="${id}"><option value="human">Human performer</option>${s.djs.map((dj,i)=>dj.role==='agent'?`<option value="dj:${i}" ${selected(dj===preferred)}>${esc(dj.name)} (scripted)</option>`:'').join('')}</select>`
