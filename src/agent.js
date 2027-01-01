@@ -1,0 +1,129 @@
+import {decks, effective, beatLength, clamp} from './audio.js'
+
+export const DJs=[
+  {name:'Ion Relay',color:'#c1ff42',genre:'Breaks',range:[80,180],philosophy:'Leave room for the incoming kick.',strategy:'blend',fx:'echo',role:'agent',needs:['inspect','transport','mix','effects','cross']},
+  {name:'Violet Static',color:'#bd93ff',genre:'Garage',range:[90,155],philosophy:'Snap to the new groove on the downbeat.',strategy:'cut',fx:'filter',role:'agent',needs:['inspect','transport','mix','effects','cross']}
+]
+export const limits={tempo:[-16,16],gain:[0,1],filter:[-1,1],low:[-24,12],mid:[-24,12],high:[-24,12],echo:[0,1],cross:[-1,1],seek:[0,1],pad:[0,7]}
+const caps={play:'transport',seek:'transport',select:'library',echo:'effects',filter:'effects',pad:'pads',cross:'cross',gain:'mix',low:'mix',mid:'mix',high:'mix',tempo:'mix'}
+const keys=['v','id','deck','op','value','at','deadline','why']
+const finite=Number.isFinite
+export function validate(c) {
+  if (!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).length!==keys.length||!keys.every(k=>Object.hasOwn(c,k))) return 'shape'
+  if(c.v!==1 || typeof c.id!=='string' || !/^[a-zA-Z0-9_-]{1,48}$/.test(c.id) || !decks.includes(c.deck)) return 'identity'
+  if(typeof c.op!=='string'||!Object.hasOwn(caps,c.op)) return 'operation'
+  if(typeof c.why!=='string'||!c.why.trim()||c.why.length>160) return 'explanation'
+  if(!finite(c.at)||!finite(c.deadline)||c.at<0||c.deadline<c.at||c.deadline-c.at>0.5) return 'deadline'
+  if(c.op==='select') return typeof c.value==='string' && /^[a-zA-Z0-9-]{1,64}$/.test(c.value)?null:'track'
+  if(c.op==='play') return typeof c.value==='boolean'?null:'boolean'
+  const [lo,hi]=limits[c.op]
+  return finite(c.value) && c.value>=lo && c.value<=hi && (c.op!=='pad'||Number.isInteger(c.value)) ? null : 'range'
+}
+export function catalog(tracks) {
+  return [...tracks.values()].filter(t=>t.approved).map(({id,name,artist,genre,key,bpm,duration})=>({id,name,artist,genre,key,bpm,duration}))
+}
+export class AgentDeck {
+  constructor({apply,receipt,tracks,decks:state}){
+    this.apply=apply;this.receipt=receipt;this.tracks=tracks;this.state=state
+    this.queue=[];this.seen=new Set();this.active=null
+  }
+  inspect(){
+    if(!this.active?.caps.includes('inspect')) return null
+    return {tracks:catalog(this.tracks),decks:this.active.decks.map(id=>{
+      const d=this.state[id]
+      return {id,playing:d.playing,position:d.position,bpm:effective(d),gain:d.gain,track:d.track?.approved?d.track.id:null}
+    })}
+  }
+  grant(dj,ids,caps,now) {
+    if(!ids.length||!ids.every(id=>decks.includes(id))) throw Error('Invalid deck')
+    this.stop(now,'replaced')
+    this.active={name:dj.name,decks:[...ids],caps:[...caps],end:now+60,previous:ids.map(id=>this.state[id].owner)}
+    for (const id of ids) this.state[id].owner='agent'
+    this.seen.clear()
+    this.receipt({status:'granted',time:now,dj:dj.name,decks:[...ids],caps:[...caps]})
+  }
+  allowed(c,now) {
+    const a=this.active
+    if(!a || !a.decks.includes(c.deck) || this.state[c.deck].owner!=='agent') return 'owner'
+    if(!a.caps.includes(caps[c.op])) return 'capability'
+    if(now>c.deadline || now>=a.end) return 'late'
+    if(c.at>now+32 || c.deadline>a.end) return 'horizon'
+    if(c.op==='select'&&!this.tracks.get(c.value)?.approved) return 'unapproved'
+    if(c.op!=='select'&&!this.state[c.deck].track?.approved) return 'unapproved'
+    return null
+  }
+  submit(input,now) {
+    let cause, c
+    try {
+      cause=validate(input)
+      if(!cause){
+        c=Object.freeze({...input})
+        cause=this.allowed(c,now) || (this.seen.has(c.id)?'duplicate':null)
+        if(this.queue.length>=128||this.seen.size>=256) cause='capacity'
+      }
+    } catch { cause='shape' }
+    if(cause) {this.receipt({id:c?.id,status:'refused',reason:cause,time:now});return false}
+    this.seen.add(c.id)
+    this.queue.push(c)
+    this.queue.sort((a,b)=>a.at-b.at)
+    this.receipt({status:'scheduled',time:now,command:c})
+    return true
+  }
+  tick(now) {
+    if(!this.active) return
+    if(now>=this.active.end) return this.stop(now,'expired')
+    while(this.queue.length && this.queue[0].at<=now) {
+      const c=this.queue.shift()
+      let reason=this.allowed(c,now)
+      if(!reason) {
+        try { this.apply(c,this.active.name) }
+        catch { reason='execution' }
+      }
+      this.receipt({id:c.id,status:reason?'missed':'executed',reason,time:now,deltaMs:Math.round((now-c.at)*1000)})
+      if(reason) {this.stop(now,reason);return}
+    }
+    if(!this.queue.length) this.stop(now,'complete')
+  }
+  stop(now,reason='override'){
+    if(!this.active) return
+    const a=this.active
+    this.active=null
+    a.decks.forEach((id,i)=>{if(this.state[id].owner==='agent') this.state[id].owner=a.previous[i]})
+    for(const c of this.queue) this.receipt({id:c.id,status:'cancelled',reason,time:now})
+    this.queue=[]
+    this.receipt({status:'released',reason,time:now,dj:a.name})
+  }
+}
+export function nextBeat(d,now) {
+  if(!d.playing||!effective(d)) return now+.12
+  const elapsed = Math.max(0,now-(d.reportAt??now))
+  const period=60/effective(d)
+  const beats=(d.position-d.grid)/beatLength(d)+(elapsed+.1)/period
+  return now+.1+(Math.ceil(beats)-beats)*period
+}
+// Scripts return proposals only. The host grants a short-lived capability separately.
+export function handover(from,to,dj,now,span=8) {
+  if(!from.track||!to.track||!to.track.approved) throw Error('Approve the incoming track in AgentDeck first.')
+  const at=nextBeat(from,now), period=60/(effective(from)||96)
+  const plan=[]
+  function add(op,value,time,why){
+    plan.push({v:1,id:'h'+plan.length,deck:to.id,op,value,at:time,deadline:time+.12,why})
+  }
+  const target=to.id==='B'?1:-1
+  const pct=to.bpm&&effective(from)?(effective(from)/to.bpm-1)*100:0
+  if(Math.abs(pct)<=16 && to.bpm && effective(from)) add('tempo',pct,now,'Match nominal tempos within the pitch range.')
+  add('cross',-target,now,'Hold the outgoing side until the beat.')
+  add('low',-9,now,'Keep the bass lines apart.')
+  if(dj.fx==='filter') add('filter',.36,now,'Open with less low end.')
+  else add('echo',.2,now,'Give the incoming attack a short tail.')
+  if(!to.playing) add('play',true,at,'Enter on the next grid beat.')
+  const beats=dj.strategy==='cut'?1:span
+  const steps=dj.strategy==='cut'?1:32
+  for(let i=1;i<=steps;i++) {
+    const part=i/steps,t=at+period*beats*part
+    add('cross',clamp(target*(part*2-1),-1,1),t,dj.philosophy)
+    if(i===Math.ceil(steps/2)) add('low',0,t,'Restore incoming bass at the crossover.')
+  }
+  add(dj.fx,0,at+period*beats,'Leave the incoming deck dry.')
+  return plan
+}

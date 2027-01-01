@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d0e11">
+<meta name="description" content="A local-first, hands-on DJ booth. Mix vinyl, cut loops, battle and share the decks with scripted DJs.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>BACKSPIN96 · The Infinite Rave</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="booth.css">
+<script type="module" src="src/app.js"></script>
+</head>
+<body>
+<header><div class="bar">
+<h1><img src="mark.svg" alt="" width="43" height="43">BACKSPIN<em>96</em></h1>
+<nav aria-label="Studio">
+<button data-view="booth" aria-pressed="true"><i data-icon="levels"></i>Booth</button>
+<button data-view="lab"><i data-icon="pads"></i>MashLab</button>
+<button data-view="battle"><i data-icon="battle"></i>Battle96</button>
+<button data-view="rave"><i data-icon="grid"></i>RaveGrid</button>
+<button data-view="room"><i data-icon="cube"></i>Venue</button>
+</nav>
+<div class="top-actions">
+<button id="rec" title="Record master output"><span class="record-light"></span><b>REC</b><time>00:00</time></button>
+<button class="icon" data-dialog="keys" aria-label="Keyboard shortcuts" title="Keyboard shortcuts"><i data-icon="keyboard"></i></button>
+<button class="icon" data-dialog="settings" aria-label="Settings" title="Settings"><i data-icon="settings"></i></button>
+</div>
+</div></header>
+<main>
+<section id="panels" hidden></section>
+<div id="cabinet">
+<section id="A" class="deck left" aria-label="Deck A"></section>
+<section id="mixer" aria-label="Mixer"></section>
+<section id="B" class="deck right" aria-label="Deck B"></section>
+</div>
+<div class="rail">
+<button class="agent-open" data-dialog="agent"><i data-icon="bot"></i>AgentDeck<i data-icon="more"></i></button>
+<div class="performer"><span id="agentLight"></span><span id="agentName">Ion Relay</span><small id="mode">SCRIPTED</small></div>
+<div id="line" role="status">Preparing the two original demos…</div>
+<button id="handoff"><i data-icon="swap"></i><span>Mix to B</span></button>
+<button id="override" disabled>Take over</button>
+</div>
+<footer>
+<div><span id="statusDot"></span><span id="audioState">Local audio</span><span class="divider"></span><span id="engineState">Waiting for playback</span></div>
+<div><button data-dialog="ledger"><i data-icon="list"></i>SetLedger <span id="count">0</span></button><button id="stop"><i data-icon="stop"></i>Stop all <kbd>Esc</kbd></button></div>
+</footer>
+<noscript>Enable JavaScript to use the audio engine.</noscript>
+</main>
+<dialog id="modal"><div class="modal-title"><h2></h2><button class="icon" aria-label="Close" id="close">✕</button></div><div id="dialogBody"></div><p id="dialogNote" role="status"></p></dialog>
+<input id="pick" type="file" accept="audio/*,.flac,.m4a,.wav,.ogg,.mp3" hidden>
+</body>
+</html>

@@ -1,0 +1,147 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {AgentDeck,DJs,validate,nextBeat,handover} from '../src/agent.js'
+import {Mixer} from '../src/audio.js'
+import {Ledger,Battle,Festival,identity} from '../src/session.js'
+import {Console96} from '../src/console.js'
+import {warehouse,camera,projection} from '../src/venue.js'
+function booth(){
+ const mix=new Mixer()
+ const tracks=new Map(['a','b','local'].map(id=>[id,{id,name:id,rate:48000,bpm:96,approved:id!=='local',length:960000,channels:[new Float32Array(16)]}]))
+ mix.load('A',tracks.get('a'));mix.load('B',tracks.get('b'))
+ const s=new Console96(mix,tracks,()=>{},()=>{})
+ return {s,mix,tracks,agent:s.agent}
+}
+const command={v:1,id:'cut',op:'cross',deck:'A',value:.75,at:5,deadline:5.12,why:'Transition'}
+test('strict AgentDeck packet',()=>{
+ assert.equal(validate(command),null)
+ for(const patch of [{op:'record'},{id:''},{op:'__proto__'},{v:2},{value:NaN},{deck:'E'},{why:' '},{at:-1},{deadline:4.1},{deadline:20},{extra:true},{op:'pad',value:1.5},{value:2},{op:'play',value:1},{op:'select',value:'https://bad'}])assert.ok(validate({...command,...patch}))
+ for(const x of [[],false,null,NaN,'hello']) assert.ok(validate(x))
+})
+test('default deny and grants do not reveal PCM or unapproved files',()=>{
+ const {agent}=booth()
+ assert.equal(agent.inspect(),null);assert.equal(agent.submit(command,1),false)
+ agent.grant(DJs[0],['A'],['inspect'],1)
+ const state=agent.inspect()
+ assert.equal(state.tracks.length,2);assert.equal(state.decks.length,1);assert.equal(state.tracks[0].channels,undefined)
+ assert.equal(agent.submit(command,1),false)
+})
+test('select only approved library tracks',()=>{
+ const {mix,agent}=booth()
+ agent.grant(DJs[0],['A'],['library'],1)
+ assert.equal(agent.submit({...command,op:'select',value:'local'},1),false)
+ assert.equal(agent.submit({...command,op:'select',value:'b'},1),true)
+ agent.tick(5)
+ assert.equal(mix.decks.A.track.id,'b')
+})
+test('scheduled execution rechecks permission at dispatch and deduplicates',()=>{
+ const {mix,agent,s}=booth()
+ agent.grant(DJs[0],['A'],DJs[0].needs,0)
+ assert.equal(agent.submit({...command,deck:'B'},0),false)
+ assert.equal(agent.submit(command,0),true)
+ assert.equal(agent.submit(command,0),false)
+ agent.tick(4.9)
+ assert.equal(mix.cross,0)
+ mix.decks.A.track.approved=false
+ agent.tick(5)
+ assert.equal(mix.cross,0);assert.equal(agent.active,null)
+ assert.equal(s.log.events.at(-1).reason,'unapproved')
+})
+test('missed deadline releases control with no burst',()=>{
+ const {mix,agent,s}=booth()
+ agent.grant(DJs[0],['A'],DJs[0].needs,0)
+ agent.submit(command,0)
+ agent.submit({...command,id:'again',at:6,deadline:6.2},0)
+ agent.tick(5.3);agent.tick(6)
+ assert.deepEqual(s.log.events.slice(-3).map(e=>e.status),['missed','cancelled','released'])
+ assert.equal(mix.cross,0)
+})
+test('bounded queue and thrown agent operation fail closed',()=>{
+ const {agent,mix}=booth()
+ agent.grant(DJs[0],['A'],DJs[0].needs,0)
+ for(let i=0;i<128;i++)assert.ok(agent.submit({...command,id:'c'+i},0))
+ assert.equal(agent.submit(command,0),false)
+ agent.apply=()=>{throw Error('fault')}
+ assert.doesNotThrow(()=>agent.tick(5))
+ assert.equal(mix.decks.A.owner,'host');assert.equal(agent.queue.length,0)
+})
+test('manual input overrides a scripted handover and releases both decks',()=>{
+ const {mix,agent,s}=booth()
+ mix.decks.A.playing=true
+ s.run('B');agent.tick(0)
+ s.action('A','filter',.1);s.action('Mix','cross',-.25)
+ agent.tick(2)
+ assert.equal(mix.cross,-.25)
+ assert.equal(agent.active,null);assert.equal(mix.decks.B.owner,'host')
+})
+test('two scripted DJs perform bounded, distinct transitions',()=>{
+ for(const dj of DJs){
+  const {mix,s,agent}=booth()
+  mix.decks.A.playing=true;mix.decks.B.playing=true
+  const plan=handover(mix.decks.A,mix.decks.B,dj,0)
+  assert.ok(plan.length<50&&plan.every(c=>validate(c)===null))
+  assert.equal(nextBeat(mix.decks.A,0),.625)
+  s.run('B',dj)
+  for(let ms=0;ms<6500;ms+=10)agent.tick(ms/1000)
+  assert.equal(mix.cross,1);assert.equal(mix.decks.B.low,0);assert.equal(mix.decks.B.echo,0);assert.equal(agent.active,null)
+  assert.equal(s.log.events.filter(e=>e.status==='missed').length,0)
+ }
+})
+test('guest deck scope, scheduled pass and host override',()=>{
+ const {s,mix}=booth()
+ s.human='guest'
+ assert.throws(()=>s.action('A','filter',.4))
+ assert.throws(()=>s.action('Mix','cross',0))
+ s.fxGuest=true;s.action('A','filter',.3)
+ s.assign('B','guest',3);assert.throws(()=>s.action('B','gain',1))
+ mix.ctx={currentTime:3};s.tick()
+ s.action('B','gain',.6)
+ assert.equal(mix.decks.B.gain,.6)
+ s.human='host';s.action('B','tempo',3);assert.equal(mix.decks.B.owner,'host')
+})
+test('capture preserves source metadata and emits media-free JSON',()=>{
+ const {s,mix,tracks}=booth()
+ s.takeStart();s.action('A','filter',.4);s.slice('A',1,1);s.takeEnd()
+ assert.equal(s.take.initial.decks.A.filter,0);assert.equal(s.take.moves.length,2)
+ assert.equal(s.pads[1].length,30000)
+ const exported=s.log.export(mix,tracks,{})
+ assert.equal(exported.tracks.length,3)
+ assert.ok(!JSON.stringify(exported).includes('channels'))
+})
+test('JSON event log is bounded',()=>{
+ const log=new Ledger()
+ for(let i=0;i<16001;i++)log.push('command',{i})
+ assert.equal(log.dropped,1000);assert.equal(log.events.length,15001)
+})
+test('battle timing, objective overs and distinct local votes',()=>{
+ const b=new Battle({names:['a','b'],seconds:10,now:5,hits:0,technical:true})
+ b.observe(5.1,0,50);b.observe(15,2,-70)
+ assert.equal(b.side(25),2)
+ assert.equal(b.vote('Guest',1),true);assert.equal(b.vote(' guest ',0),false)
+ assert.deepEqual(b.results().map(r=>[r.tech,r.votes,r.score]),[[2,0,2],[0,1,1]])
+})
+test('genre enforcement blocks a different crate entry',()=>{
+ const {mix,s}=booth()
+ s.battle=new Battle({names:['a','b'],seconds:30,genre:'Garage',now:0,hits:0})
+ mix.decks.B.track.genre='Breaks'
+ assert.throws(()=>s.action('A','select','b'))
+})
+test('simultaneous stages advance on an absolute clock without replaying stale slots',()=>{
+ const f=new Festival()
+ f.add('South','a','human',10,0);f.add('North','b','human',12,0);f.add('South','c','agent',30,0)
+ assert.equal(f.changes(0).length,2);assert.equal(f.changes(2).length,0)
+ assert.deepEqual(f.changes(13).map(c=>c.next?.name),[undefined,'c'])
+ assert.equal(f.changes(41)[0].next,null)
+ assert.throws(()=>f.add('North','d','agent',Infinity,12))
+})
+test('foundry derives capability requirements and validates identity',()=>{
+ assert.deepEqual(identity({...DJs[0],needs:['microphone']}),DJs[0])
+ assert.throws(()=>identity({...DJs[0],range:[200,100]}))
+ assert.throws(()=>identity({...DJs[0],color:'invalid'}))
+})
+test('venue uses finite triangles and a bounded mesh',()=>{
+ const {verts}=warehouse()
+ assert.equal(verts.length%21,0)
+ assert.ok(verts.length/21<20000 && verts.length>1024)
+ assert.ok([...verts,...camera(0,1,2,.2,.4),...projection(1.3)].every(Number.isFinite))
+})

@@ -1,0 +1,23 @@
+name: Backspin96 validation
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: npm run bench
+      - run: npm run build
+      - name: Check every JavaScript module and repeatable output
+        run: |
+          find dist -type f -name '*.js' -exec node --check {} \; -print > /tmp/checked
+          test "$(wc -l < /tmp/checked)" = "$(find dist -type f -name '*.js' | wc -l)"
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum > /tmp/checksums
+          npm run build
+          sha256sum -c /tmp/checksums
