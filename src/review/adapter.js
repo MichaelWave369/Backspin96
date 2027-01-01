@@ -1,3 +1,4 @@
+import {strictJson} from '../bounded-json.js'
 // Local review-only input boundary. No audio engine imports, executable commands,
 // storage, network, or capability issuance. Input is untrusted data even if valid.
 const MAX_BYTES = 8192;
@@ -23,50 +24,6 @@ function utc(x) {
   return Date.parse(x);
 }
 
-// JSON.parse silently accepts duplicate field names. Scan the already bounded
-// text before parsing, with a small recursive grammar and explicit depth cap.
-// Decode key escapes to catch semantic duplicates; never assign raw keys.
-function strictJson(text) {
-  requireValue(typeof text==='string' && UTF8.encode(text).byteLength <= MAX_BYTES,'Input exceeds 8192 bytes');
-  requireValue(!text.startsWith('\uFEFF'),'BOM not accepted');
-  let i=0;
-  const ws=()=>{while(/[ \t\r\n]/.test(text[i]??'X'))i++;};
-  const quoted=()=>{
-    const start=i++;
-    requireValue(text[start]==='"','Expected string');
-    while(i<text.length) {
-      const c=text[i++];
-      if(c==='"') return JSON.parse(text.slice(start,i));
-      if(c==='\\') { requireValue(i<text.length,'Invalid escape'); i++; }
-    }
-    throw Error('Unclosed string');
-  };
-  const consume=c=>{ws();requireValue(text[i]===c,'Invalid JSON syntax');i++;};
-  function value(depth) {
-    requireValue(depth<=12,'JSON nesting limit');
-    ws(); const c=text[i];
-    if(c==='"') {quoted();return;}
-    if(c==='{') {
-      i++; ws(); const keys=new Set();
-      if(text[i]==='}') {i++;return;}
-      while(true) {
-        ws(); const key=quoted();
-        requireValue(!keys.has(key),'Duplicate JSON field');
-        keys.add(key); consume(':'); value(depth+1); ws();
-        if(text[i]==='}') {i++;return;}
-        consume(',');
-      }
-    }
-    if(c==='[') {
-      i++;ws();if(text[i]===']'){i++;return;}
-      while(true){value(depth+1);ws();if(text[i]===']'){i++;return;}consume(',');}
-    }
-    const m=/^(?:true|false|null|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?)/.exec(text.slice(i));
-    requireValue(!!m,'Invalid JSON value');i+=m[0].length;
-  }
-  value(0);ws();requireValue(i===text.length,'Trailing JSON');
-  return JSON.parse(text);
-}
 function commonline(x,now) {
   fields(x,['schema','messageId','threadId','sender','recipient','kind','issuedAt','expiresAt','summary','authority'],['contextRef','sourceSha']);
   requireValue(x.schema==='commonline.agent-exchange.v1' && x.authority==='advisory-only' && kinds.has(x.kind),'Schema, kind or authority denied');
@@ -122,7 +79,8 @@ function local(x) {
   return {classification:'PROPOSED_LOCAL_SCHEMA_FIXTURE',id:x.id,...result,payload:Object.freeze({...result.payload})};
 }
 export function reviewInput(text,{source,now=Date.now(),fixtureOnly=false}={}) {
-  const x=strictJson(text);
+  requireValue(typeof text==='string' && UTF8.encode(text).byteLength <= MAX_BYTES,'Input exceeds 8192 bytes');
+  const x=strictJson(text,MAX_BYTES);
   let view;
   if(source==='Commonline / PHircQ') view=commonline(x,now);
   else if(source==='AgentEar synthetic') view=hear(x,fixtureOnly);

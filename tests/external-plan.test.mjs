@@ -80,3 +80,44 @@ test('grant refuses malformed capability scope and cannot seize a guest deck',()
  assert.throws(()=>s.agent.grant({name:'Fixture'},['B'],['mix'],0),/Host-owned/)
  assert.equal(s.m.decks.B.owner,'guest')
 })
+
+test('manual plan refuses duplicate decoded keys and nested or BOM input',()=>{
+ assert.throws(()=>parseManualPlan(exampleManualPlan.replace('"format":','"format":"other","format":')),/Duplicate/)
+ assert.throws(()=>parseManualPlan(exampleManualPlan.replace('"deck":','"de\\u0063k":"C","deck":')),/Duplicate/)
+ assert.throws(()=>parseManualPlan('\uFEFF'+exampleManualPlan),/BOM/)
+ assert.throws(()=>parseManualPlan('['.repeat(14)+'0'+']'.repeat(14)),/nesting/)
+})
+
+test('all scripted crossfader grants bind auxiliary consent and ownership through dispatch',()=>{
+ const {s,applied}=make(),cmd=JSON.parse(exampleManualPlan).commands[1]
+ s.m.decks.C.track={id:'unapproved',approved:false}
+ assert.throws(()=>s.agent.grant({name:'Fixture'},['B'],['cross'],0),/all four/)
+ s.m.decks.C.track.approved=true;s.m.decks.D.owner='guest'
+ assert.throws(()=>s.agent.grant({name:'Fixture'},['B'],['cross'],0),/all four/)
+ s.m.decks.D.owner='host'
+ assert.throws(()=>s.agent.grant({name:'Fixture'},['B'],['cross','library'],0),/separate/)
+ s.agent.grant({name:'Fixture'},['B'],['cross'],0);assert.ok(s.agent.submit(cmd,0))
+ s.m.decks.C.token++
+ s.agent.tick(1);assert.equal(s.agent.active,null);assert.equal(applied.length,0)
+ s.agent.grant({name:'Fixture'},['B'],['cross'],0);assert.ok(s.agent.submit(cmd,0))
+ s.m.decks.C.track.approved=false
+ s.agent.tick(1);assert.equal(s.agent.active,null);assert.equal(applied.length,0)
+})
+
+test('plain-language approval labels cannot contain controls or bidi overrides',()=>{
+ for(const char of [10,13,9,127,133,0x202e,0x2067,0x2028].map(n=>String.fromCodePoint(n))){
+  for(const key of ['name','why']){
+   const raw=JSON.parse(exampleManualPlan)
+   if(key==='name')raw.name='Trusted '+char+' spoof'
+   else raw.commands[0].why='Trusted '+char+' spoof'
+   assert.throws(()=>parseManualPlan(JSON.stringify(raw)),undefined,key)
+  }
+ }
+})
+test('non-cross manual plan also stops when the reviewed track generation changes',()=>{
+ const {s,review,applied}=make(),raw=JSON.parse(exampleManualPlan)
+ raw.commands=raw.commands.filter(c=>c.op!=='cross')
+ const text=JSON.stringify(raw);review.preview(text);review.commit(text)
+ s.m.decks.B.token++;s.agent.tick(5.25)
+ assert.equal(applied.length,0);assert.equal(s.agent.active,null)
+})

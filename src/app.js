@@ -186,25 +186,25 @@ for(const disc of $$('.disc')){
  }
  disc.onpointerdown=e=>{
    if(e.button!==0)return
-   state={theta:angle(e),time:e.timeStamp,drag:false}
+   state={theta:angle(e),time:e.timeStamp,drag:false,epoch:actions.capture()}
    disc.setPointerCapture(e.pointerId)
  }
  disc.onpointermove=guard(e=>{
-   if(!state||!disc.hasPointerCapture(e.pointerId))return
+   if(!state||state.epoch!==actions.capture()||!disc.hasPointerCapture(e.pointerId))return
    const theta=angle(e)
    const delta=Math.atan2(Math.sin(theta-state.theta),Math.cos(theta-state.theta))
    if(Math.abs(delta)<.018)return
    const elapsed=Math.max(4,e.timeStamp-state.time)
-   state={theta,time:e.timeStamp,drag:true}
+   state={theta,time:e.timeStamp,drag:true,epoch:state.epoch}
    const d=m.decks[id]
    if(d.playing)s.action(id,'jog',clamp(delta*1800/(elapsed*2*Math.PI),-4,4))
    else if(d.track)s.action(id,'seek',clamp((d.position/d.track.rate+delta*1.8/(2*Math.PI))/d.track.duration,0,1))
  })
  disc.onlostpointercapture=guard(e=>{
-   if(state?.drag&&m.decks[id].playing)s.action(id,'jog',1)
+   if(state?.drag&&state.epoch===actions.capture()&&m.decks[id].playing)s.action(id,'jog',1)
    state=null
  })
- disc.onpointerup=()=>{if(state&&!state.drag)deckAction(id,'play')}
+ disc.onpointerup=()=>{if(state&&state.epoch===actions.capture()&&!state.drag)deckAction(id,'play')}
  disc.onclick=e=>{if(e.detail===0)deckAction(id,'play')}
 }
 document.addEventListener('keydown',guard(async e=>{

@@ -1,5 +1,6 @@
 
-import {validate} from './agent.js'
+import {validate,safeApprovalText} from './agent.js'
+import {strictJson} from './bounded-json.js'
 const format='backspin96.manual-plan/1'
 const permissions={play:'transport',seek:'transport',tempo:'mix',gain:'mix',low:'mix',mid:'mix',high:'mix',filter:'effects',echo:'effects',cross:'cross'}
 const keys=(o,w)=>!!o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===w.length&&w.every(k=>Object.hasOwn(o,k))
@@ -7,8 +8,8 @@ const reject=msg=>{throw Error(msg)}
 // An external provider may write JSON. Import is review only; no provider is connected.
 export function parseManualPlan(text){
  if(typeof text!=='string'||new TextEncoder().encode(text).length>16384)reject('Plan must be JSON, at most 16 KiB.')
- const raw=JSON.parse(text)
- if(!keys(raw,['format','name','commands'])||raw.format!==format||typeof raw.name!=='string'||!raw.name.trim()||raw.name.length>48||/[\x00-\x1f\x7f]/.test(raw.name)||!Array.isArray(raw.commands)||!raw.commands.length||raw.commands.length>32)reject('Invalid manual plan envelope.')
+ const raw=strictJson(text,16384)
+ if(!keys(raw,['format','name','commands'])||raw.format!==format||!safeApprovalText(raw.name,48)||!Array.isArray(raw.commands)||!raw.commands.length||raw.commands.length>32)reject('Invalid manual plan envelope.')
  const ids=new Set(),caps=new Set(),decks=new Set()
  let previous=0
  const commands=raw.commands.map(c=>{
@@ -52,6 +53,7 @@ export class ManualPlanReview {
   // No downloaded file or helper can grant itself authority. This is called only by the separate host confirmation.
   s.agent.grant({name:'Manual proposal: '+plan.name},plan.decks,plan.caps,s.now)
   s.agent.active.kind='manual-proposal'
+  s.agent.active.trackScope=selected.bound.map(([id,track,token])=>({id,track,token}))
   try{
    for(const c of plan.commands)if(!s.agent.submit({...c,at:base+c.at,deadline:base+c.deadline},s.now))reject('Proposal rejected; no plan executed.')
   }catch(err){s.agent.stop(s.now,'manual plan refused');throw err}

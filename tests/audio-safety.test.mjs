@@ -60,3 +60,35 @@ test('recording cap stops the encoder and refuses truncated output',()=>{
   assert.deepEqual(got,{size:0,truncated:true})
  }finally{globalThis.MediaRecorder=previous}
 })
+
+test('encoder start failure leaves no recorder slot or timer and allows a fresh attempt',()=>{
+ const previous=globalThis.MediaRecorder
+ class Recorder {
+  static isTypeSupported(){return true}
+  constructor(){this.state='inactive';this.mimeType='audio/webm'}
+  start(){throw Error('unsupported encoder')}
+ }
+ globalThis.MediaRecorder=Recorder
+ try{
+  const m=new Mixer();m.rec={stream:{}}
+  assert.throws(()=>m.record(()=>{}),/unsupported/)
+  assert.equal(m.recorder,undefined);assert.equal(m.recTimer,undefined)
+  assert.throws(()=>m.record(()=>{}),/unsupported/)
+ }finally{globalThis.MediaRecorder=previous}
+})
+
+test('stop works for a partially constructed worklet graph',()=>{
+ const m=new Mixer();m.nodes={A:{player:{port:{postMessage(){}}}}}
+ m.decks.A.playing=true
+ assert.doesNotThrow(()=>m.stop())
+ assert.ok(Object.values(m.decks).every(d=>!d.playing))
+})
+test('failed audio open clears partial graph and permits explicit retry',async()=>{
+ const m=new Mixer()
+ m.open=async()=>{m.nodes={A:{}};m.volume={};m.rec={};m.ctx={close:async()=>{}};throw Error('fixture construction failure')}
+ await assert.rejects(()=>m.enable(),/fixture/)
+ for(const key of ['ctx','nodes','volume','rec','opening'])assert.equal(m[key],null)
+ assert.equal(m.ready,false);assert.doesNotThrow(()=>m.stop())
+ let attempts=0
+ m.open=async()=>{attempts++;m.ready=true};await m.enable();assert.equal(attempts,1)
+})

@@ -88,6 +88,8 @@ export class Mixer {
     if(!this.opening) this.opening=this.open().catch(async err=>{
       await this.ctx?.close().catch(()=>{})
       this.ctx=null
+      this.ready=false
+      for(const key of ['nodes','bus','volume','scope','spectrum','delay','feedback','echoReturn','pads','rec'])this[key]=null
       this.opening=null
       throw err
     })
@@ -149,7 +151,7 @@ export class Mixer {
     this.ready=true
   }
   post(d,op,value,at) {
-    this.nodes?.[d.id].player.port.postMessage({op,value,at,token:d.token})
+    this.nodes?.[d.id]?.player?.port?.postMessage({op,value,at,token:d.token})
   }
   upload(d) {
     this.post(d,'load',d.track.channels)
@@ -212,6 +214,7 @@ export class Mixer {
   stop(){
     for(const d of Object.values(this.decks)) {
       if(this.ready&&d.track) this.play(d.id,false)
+      d.playing=false;d.level=0
       this.post(d,'jog',1)
     }
     for(const v of [...this.voices]) this.releaseVoice(v)
@@ -248,10 +251,11 @@ export class Mixer {
   }
   record(done){
     if(!this.rec) throw Error('Recording is unavailable in this browser.')
+    if(this.recorder)throw Error('Finish the current recording first.')
     const parts=[]
     let bytes=0,truncated=false
     const type=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t))
-    const r=this.recorder=new MediaRecorder(this.rec.stream,type?{mimeType:type}:{})
+    const r=new MediaRecorder(this.rec.stream,type?{mimeType:type}:{})
     r.ondataavailable=e=>{
       if(truncated||!e.data.size)return
       if(bytes+e.data.size>RECORD_LIMIT_BYTES){
@@ -265,6 +269,7 @@ export class Mixer {
     r.onstop=()=>{ clearTimeout(this.recTimer); this.recorder=null; done(new Blob(truncated?[]:parts,{type:r.mimeType}),{truncated}) }
     r.onerror=()=>{truncated=true;if(r.state==='recording')r.stop()}
     r.start(1000)
+    this.recorder=r
     this.recTime=this.time
     this.recTimer=setTimeout(()=>{ if(r.state==='recording') r.stop() },30*60*1000)
   }
