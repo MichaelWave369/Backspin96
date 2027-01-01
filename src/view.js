@@ -27,7 +27,7 @@ export function slider(id,key,label,min,max,value,step=.01,cls=''){
   return '<input aria-label="'+id+' '+label+'" class="'+cls+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+value+'" data-id="'+id+'" data-param="'+key+'" data-home="'+value+'">'
 }
 export function dial(id,key,label,min,max,home){
-  return '<label class="rotary" title="'+id+' '+label+' · drag vertically or use arrows · double-click to reset"><span class="ring"><span class="grip"></span>'+slider(id,key,label,min,max,home,key==='echo'||key==='filter'?.01:.5)+'</span><output></output></label>'
+  return '<label class="rotary" title="'+id+' '+label+' · drag vertically or use arrows · double-click to reset"><span class="ring"><span class="grip"></span>'+slider(id,key,label,min,max,home,key==='echo'||key==='filter' ? .01 : .5)+'</span><output></output></label>'
 }
 function arm(id) {
   return `<svg class="arm" viewBox="0 0 110 330" aria-hidden="true">
@@ -94,14 +94,14 @@ export function updateDials(input){
  const rotary=input.closest('.rotary')
  if(rotary){
   const scale=(v-input.min)/(input.max-input.min)
-  const bipolar=k!=='echo',p=bipolar ? v<0 ? .5-.5*(v/input.min):.5+.5*v/input.max : scale
+  const bipolar=k!=='echo',p=bipolar ? (v<0 ? .5-.5*(v/input.min):.5+.5*v/input.max) : scale
   const turn=270*p,home=bipolar?135:0
   rotary.style.setProperty('--rot',(turn-135)+'deg')
   rotary.style.setProperty('--from',Math.min(turn,home)+'deg')
   rotary.style.setProperty('--to',Math.max(turn,home)+'deg')
   rotary.querySelector('output').textContent=['filter','echo'].includes(k)?Math.round(v*100)+'%':(v>0?'+':'')+v+' dB'
  }
- if(k==='tempo') input.closest('.speed').querySelector('output').textContent=(v>0?'+':'')+v.toFixed(1)+'%'
+ if(k==='tempo'&&input.closest('.speed')) input.closest('.speed').querySelector('output').textContent=(v>0?'+':'')+v.toFixed(1)+'%'
  if(k==='master') input.nextElementSibling.textContent=Math.round(100*v)+'%'
 }
 export function wave(id,d) {
@@ -150,9 +150,14 @@ export function refresh(mix){
     const k=b.dataset.op
     b.setAttribute('aria-pressed',String(k.startsWith('cue')?d.cues[k.at(-1)-1]!=null:d.loop?.beats===+k.at(-1)))
   }
-  wave(id,d)
+  const waveform=el.querySelector('canvas')
+  const key=[d.token,d.bpm,d.grid,d.loop?.start,d.loop?.end,...d.cues].join('/')
+  if(waveform.dataset.shape!==key) {
+    wave(id,d)
+    waveform.dataset.shape=key
+  }
  }
- for(const f of $$('input[data-param]')){
+ for(const f of $$('#cabinet input[data-param]')){
    if(f.dataset.param==='seek')continue
    const m=mix.decks[f.dataset.id]||mix
    f.value=m[f.dataset.param]
@@ -163,6 +168,9 @@ export function meters(mix,animate){
  for(const id of ['A','B']){
   const el=$('#'+id),d=mix.decks[id]
   if(!d.track)continue
+  const measured=d.position+':'+d.level+':'+d.gain+':'+animate+':'+d.token
+  if(el.dataset.measured===measured) continue
+  el.dataset.measured=measured
   const s=d.position/d.track.rate
   const amount=d.position/d.track.length
   el.querySelector('time').textContent=clock(s)+'.'+Math.floor(10*(s%1))

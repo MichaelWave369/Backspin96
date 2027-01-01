@@ -16,10 +16,10 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
   const modal=$('#modal'),body=$('#dialogBody'),panel=$('#panels')
   let view='booth',trackId='A',wake=null,room=null,festival=new Festival(),team=['Host','Guest']
   let sides=[],round=-1,kind='Human vs agent',startTime=0,watch='North',access='Private',moderated=false
-  let source='A',beats=1,editDJ=0,panelMsg='',previousTick=0
+  let source='A',beats=1,panelMsg='',previousTick=0
   const activeTrack=id=>m.decks[id].track
   const host=()=>{if(s.human!=='host')throw Error('Switch back to the host in Settings.')}
-  const crateMenu=(id)=>`<select aria-label="Track for deck ${id}" id="lib${id}">${[...crate.tracks.values()].map(t=>`<option value="${t.id}" ${selected(activeTrack(id)?.id===t.id)}>${esc(t.name)}</option>`).join('')}</select>${action('load'+id,'Load '+id)}`
+  const crateMenu=(id)=>`<select aria-label="Track for deck ${id}" id="lib${id}">${[...crate.tracks.values()].map(t=>`<option value="${t.id}" ${selected(activeTrack(id)?.id===t.id)}>${esc(t.name)}</option>`).join('')}</select>${action('load'+id,'Load '+id,disabled(!crate.tracks.size))}`
   function info(id){
     const d=m.decks[id],t=d.track
     return `<div class="row">${crateMenu(id)}${action('import'+id,'Import file')}</div>
@@ -81,6 +81,7 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
     $('#dialogNote').textContent=''
     if(!modal.open)modal.showModal()
     modal.scrollTop=0
+    if(type==='agent'&&s.human!=='host')for(const n of body.querySelectorAll('input'))n.disabled=true
     if(type==='settings'&&s.human!=='host')for(const n of ['#fxGuest','#padGuest'])$(n).disabled=true
   }
   $('#close').onclick=()=>modal.close()
@@ -88,7 +89,7 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
   function addDJ(raw){
     host()
     const dj=identity(raw)
-    if(s.djs.length>=12||s.djs.some(x=>x.name===dj.name))throw Error('Choose a unique name. Limit 12 DJs.')
+    if(s.djs.length>=12||['Local guest','Local host'].includes(dj.name)||s.djs.some(x=>x.name===dj.name))throw Error('Choose a unique name. Limit 12 DJs.')
     s.djs.push(dj)
     if(dj.role==='agent')s.dj=dj
     show('agent');paint()
@@ -124,7 +125,7 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
     const k=e.target.closest('[data-action]')?.dataset.action
     if(!k)return
     const id=trackId,d=m.decks[id]
-    if(k==='userhost'||k==='userguest'){s.human=k.slice(4);show('settings');paint();return}
+    if(k==='userhost'||k==='userguest'){s.agent.stop(s.now);s.human=k.slice(4);show('settings');paint();return}
     if(k.startsWith('load')){s.action(id,'select',val('lib'+id));modal.close();rerender();return}
     if(k.startsWith('import')){modal.close();pick(id);return}
     if(k.startsWith('clear')){s.hot(id,+k.at(-1),true);show('track');return}
@@ -244,6 +245,7 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
   }
   for(const b of $$('nav button'))b.onclick=guard(()=>open(b.dataset.view))
   function perform(dj,side) {
+    if(s.human!=='host')throw Error('Agent slot held while guest controls are active.')
     const from=side?'B':'A',to=other(from)
     s.human='host'
     s.agent.stop(s.now,'slot')
@@ -260,7 +262,7 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
   }
   const readyForGuests=()=>{
     host()
-    if(s.live||s.battleActive||s.replay||s.agent.active)throw Error('Finish the current performance first.')
+    if(s.live||s.battleActive||s.replay||s.agent.active||s.transfer)throw Error('Finish the current performance first.')
     if(!activeTrack('A')||!activeTrack('B'))throw Error('Load A and B first.')
   }
   function checkAgents(){
@@ -379,8 +381,24 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
   function update(){
     if(view==='lab')for(const id of ['C','D']){
       const b=$('[data-action=play'+id+']')
-      if(b)b.textContent=m.decks[id].playing?'Pause':'Play'
+      if(b){
+        const d=m.decks[id]
+        b.textContent=d.playing?'Pause':'Play'
+        b.disabled=!d.track
+        for(const f of panel.querySelectorAll('input[data-id="'+id+'"]')){
+          f.value=d[f.dataset.param]
+          f.nextElementSibling.textContent=(+f.value).toFixed(2)
+        }
+      }
     }
   }
-  return {show,rerender,tick,cancel,update}
+  function refreshCrate(){
+    for(const menu of $$('select[id^=lib]')){
+      const id=menu.id.at(-1)
+      const before=menu.value||m.decks[id]?.track?.id
+      menu.innerHTML=[...crate.tracks.values()].map(t=>'<option value="'+t.id+'" '+selected(t.id===before)+'>'+esc(t.name)+'</option>').join('')
+      for(const b of $$('[data-action=load'+id+']'))b.disabled=!crate.tracks.size
+    }
+  }
+  return {show,rerender,tick,cancel,update,refreshCrate}
 }

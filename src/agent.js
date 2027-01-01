@@ -45,8 +45,9 @@ export class AgentDeck {
   allowed(c,now) {
     const a=this.active
     if(!a || !a.decks.includes(c.deck) || this.state[c.deck].owner!=='agent') return 'owner'
+    if(c.op==='pad' && !a.caps.includes('library'))return 'capability'
     if(!a.caps.includes(caps[c.op])) return 'capability'
-    if(now>c.deadline || now>=a.end) return 'late'
+    if(!Number.isFinite(now)||now>c.deadline || now>=a.end) return 'late'
     if(c.at>now+32 || c.deadline>a.end) return 'horizon'
     if(c.op==='select'&&!this.tracks.get(c.value)?.approved) return 'unapproved'
     if(c.op!=='select'&&!this.state[c.deck].track?.approved) return 'unapproved'
@@ -96,7 +97,7 @@ export class AgentDeck {
 }
 export function nextBeat(d,now) {
   if(!d.playing||!effective(d)) return now+.12
-  const elapsed = Math.max(0,now-(d.reportAt??now))
+  const elapsed = Math.max(0,Math.min(.2,now-(d.reportAt??now)))
   const period=60/effective(d)
   const beats=(d.position-d.grid)/beatLength(d)+(elapsed+.1)/period
   return now+.1+(Math.ceil(beats)-beats)*period

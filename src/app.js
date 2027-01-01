@@ -1,6 +1,6 @@
-import {Crate,Mixer,decks,clamp,other,effective} from './audio.js'
+import {Crate,Mixer,decks,clamp,other} from './audio.js'
 import {Console96} from './console.js'
-import {$,$$,icon,clock,esc,deckMarkup,mixerMarkup,refresh,meters,updateDials,wave} from './view.js'
+import {$,$$,icon,clock,deckMarkup,mixerMarkup,refresh,meters,updateDials,wave} from './view.js'
 import {installPanels} from './panels.js'
 const m=new Mixer(),crate=new Crate()
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -21,7 +21,8 @@ $('#mixer').innerHTML=mixerMarkup()
 const target=()=>m.decks.B.playing&&(!m.decks.A.playing||m.cross>.05)?'A':'B'
 let dirty=true,ui
 function paint(id,op) {
-  dirty=true
+  if(!['low','mid','high','gain','filter','echo','master','cross'].includes(op)) dirty=true
+  if(op==='cross'&&!s.agent.active)$('#handoff span').textContent='Mix to '+target()
   if(op==='cross'||op==='gain'||op==='echo'||op==='filter'||op==='tempo'||op==='low'||op==='mid'||op==='high'||op==='master'){
     const field=$('#cabinet input[data-id="'+id+'"][data-param="'+op+'"]')
     if(field){field.value=(m.decks[id]||m)[op];updateDials(field)}
@@ -67,6 +68,7 @@ $('#override').onclick=()=>{s.agent.stop(s.now);s.replay=null;s.human='host';s.t
 $('#handoff').onclick=guard(async()=>{
  const to=target()
  await enable()
+ if(!m.decks[to].track?.approved||!m.decks[other(to)].track?.approved)throw Error('Approve both tracks in AgentDeck to mix.')
  if(!m.decks[other(to)].playing) s.action(other(to),'play',true)
  s.run(to)
 })
@@ -190,20 +192,22 @@ function render(t){
  if(t-last<(options.reduced?140:28))return
  last=t
  meters(m,!options.reduced)
- $('#count').textContent=s.log.events.length
+ if($('#count').textContent!==String(s.log.events.length)) $('#count').textContent=s.log.events.length
  if(m.recorder)$('#rec time').textContent=clock(m.time-m.recTime)
  if(m.ready) {
   m.scope.getByteFrequencyData(m.spectrum)
-  $('#audioState').textContent=m.ctx.state==='running'?'Audio on':'Audio suspended'
+  const status=m.ctx.state==='running'?'Audio on':'Audio suspended'
+  if($('#audioState').textContent!==status)$('#audioState').textContent=status
  }
  ui.tick()
 }
-setInterval(()=>{try{s.tick()}catch(e){s.agent.stop(m.time,'fault');s.replay=null;warn(e)}},12)
+setInterval(()=>{if(!s.agent.active&&!s.transfer&&!s.capture&&!s.replay)return;try{s.tick()}catch(e){s.agent.stop(m.time,'fault');s.replay=null;warn(e)}},12)
 window.addEventListener('resize',()=>{for(const id of ['A','B'])wave(id,m.decks[id])})
 window.addEventListener('beforeunload',e=>{if(m.recorder||Object.values(m.decks).some(d=>d.playing)){e.preventDefault();e.returnValue=''}})
 prefs()
 requestAnimationFrame(render)
 Promise.all(['A','B'].map(id=>crate.demo(id))).then(tracks=>{
  tracks.forEach((t,i)=>{const id=decks[i]; if(!m.decks[id].track)s.action(id,'select',t.id)})
+ ui.refreshCrate()
  notice('Play either demo or load your own tracks.')
 }).catch(warn)

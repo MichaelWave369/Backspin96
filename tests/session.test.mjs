@@ -122,6 +122,7 @@ test('battle timing, objective overs and distinct local votes',()=>{
 })
 test('genre enforcement blocks a different crate entry',()=>{
  const {mix,s}=booth()
+ s.battleActive=true
  s.battle=new Battle({names:['a','b'],seconds:30,genre:'Garage',now:0,hits:0})
  mix.decks.B.track.genre='Breaks'
  assert.throws(()=>s.action('A','select','b'))
@@ -144,4 +145,25 @@ test('venue uses finite triangles and a bounded mesh',()=>{
  assert.equal(verts.length%21,0)
  assert.ok(verts.length/21<20000 && verts.length>1024)
  assert.ok([...verts,...camera(0,1,2,.2,.4),...projection(1.3)].every(Number.isFinite))
+})
+test('incoming beat arms a worklet frame, human takeover cancels before playback',()=>{
+ const {s,mix}=booth(),ops=[]
+ mix.ctx={sampleRate:48000,currentTime:0}
+ mix.ready=true;mix.decks.A.playing=true
+ mix.post=(d,op,v,at)=>ops.push([d.id,op,v,at])
+ s.run('B')
+ assert.deepEqual(ops.at(-1),['B','play',true,30000])
+ s.agent.stop(.12)
+ assert.deepEqual(ops.slice(-2).map(r=>r[1]),['abort','play'])
+ assert.equal(mix.decks.B.playing,false)
+})
+test('late handoff restores previous tone and crossfader',()=>{
+ const {s,mix}=booth()
+ mix.decks.A.playing=true
+ mix.fade(-.8)
+ s.run('B')
+ assert.equal(mix.decks.B.low,-9)
+ s.agent.tick(3)
+ assert.equal(mix.decks.B.low,0);assert.equal(mix.decks.B.echo,0)
+ assert.equal(mix.cross,-.8)
 })

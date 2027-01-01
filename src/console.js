@@ -10,10 +10,33 @@ export class Console96 {
     this.pads=Array(8).fill(null)
     this.human='host'
     this.agent=new AgentDeck({decks:mix.decks,tracks,
-      apply:(c,name)=>this.action(c.deck,c.op,c.value,name,true),
+      apply:(c,name)=>{
+        if (c.op==='play'&&this.armedStart?.id===c.id) {
+          this.armedStart=null
+          // Acknowledgment follows the intended frame. Reissuing play would move it.
+          const d=mix.decks[c.deck]
+          d.playing=true
+          this.log.push('command',{id:c.deck,op:'play',value:true,actor:name,owner:d.owner,time:c.at,track:d.track.id,frame:Math.floor(d.position)})
+          if(this.capture)this.capture.moves.push({at:c.at-this.capture.start,id:c.deck,op:'play',v:true})
+          this.paint()
+        } else this.action(c.deck,c.op,c.value,name,true)
+      },
       receipt:r=>{
         this.log.push('receipt',r)
         if(r.status==='released'){
+          if(this.armedStart){
+            const d=mix.decks[this.armedStart.deck]
+            mix.post(d,'abort')
+            mix.post(d,'play',false)
+            d.playing=false
+            this.armedStart=null
+          }
+          if(['late','execution','expired'].includes(r.reason) && this.recovery) {
+            const {id,low,filter,echo,tempo,cross}=this.recovery
+            for(const [op,v] of Object.entries({low,filter,echo,tempo}))this.action(id,op,v,'recovery',true)
+            this.action('Mix','cross',cross,'recovery',true)
+          }
+          this.recovery=null
           this.notice(r.reason==='complete'?'Handoff complete. The decks are yours.':'Agent released · '+r.reason)
           this.paint()
         }
@@ -45,7 +68,7 @@ export class Console96 {
     this.pads=structuredClone(initial.pads)
     for(const [id,state] of Object.entries(initial.decks)){
       const d=this.m.decks[id]
-      if(!state.track){d.track=null;continue}
+      if(!state.track){d.track=null;d.playing=false;d.level=0;d.token++;continue}
       this.m.load(id,this.tracks.get(state.track))
       const {track,token,playing,...rest}=structuredClone(state)
       Object.assign(d,rest)
@@ -79,6 +102,7 @@ export class Console96 {
   }
   action(id,op,v,actor=this.human,automated=false){
     if(!automated)this.authorize(id,op)
+    if(!automated && this.human==='guest' && op==='select')throw Error('Only the host can load crate tracks.')
     const m=this.m,d=m.decks[id]
     if(limits[op] && (typeof v!=='number'||!Number.isFinite(v)||v<limits[op][0]||v>limits[op][1])) throw Error('Value outside control range.')
     if(op==='cross')m.fade(v)
@@ -91,7 +115,7 @@ export class Console96 {
     else if(op==='select'){
       const t=this.tracks.get(v)
       if(!t)throw Error('Unknown track.')
-      if(this.battle?.genre && this.battle.side(this.now)<2 && t.genre.toLowerCase()!==this.battle.genre.toLowerCase())throw Error('This battle requires '+this.battle.genre+'.')
+      if(this.battleActive && this.battle?.genre && this.battle.side(this.now)<2 && t.genre.toLowerCase()!==this.battle.genre.toLowerCase())throw Error('This battle requires '+this.battle.genre+'.')
       m.load(id,t);d.manual=false
     }
     else if(['gain','high','mid','low','echo','filter','tempo'].includes(op))m.adjust(id,op,v)
@@ -161,7 +185,14 @@ export class Console96 {
     const plan=handover(a,b,dj,this.now,beats)
     this.agent.grant(dj,[from,to],dj.needs,this.now)
     if(!plan.every(c=>this.agent.submit(c,this.now))){this.agent.stop(this.now,'invalid plan');throw Error('Plan refused.')}
-    this.notice(dj.name+' · '+dj.philosophy)
+    this.recovery={id:to,low:b.low,filter:b.filter,echo:b.echo,tempo:b.tempo,cross:this.m.cross}
+    this.agent.tick(this.now)
+    const entry=plan.find(c=>c.op==='play')
+    if(entry&&this.agent.active&&this.m.ready&&entry.at>this.now){
+      this.armedStart=entry
+      this.m.post(b,'play',true,Math.round(entry.at*this.m.ctx.sampleRate))
+    }
+    if(this.agent.active)this.notice(dj.name+' · '+dj.philosophy)
     this.paint()
   }
   stop(){

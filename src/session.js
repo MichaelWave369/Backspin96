@@ -63,7 +63,7 @@ export class Festival {
 export function identity(raw){
   if(!raw || !['human','agent'].includes(raw.role)||!['cut','blend'].includes(raw.strategy)||!['filter','echo'].includes(raw.fx)
     || !Array.isArray(raw.range)||raw.range.length!==2||!raw.range.every(x=>Number.isInteger(x)&&x>=40&&x<=260)||raw.range[0]>raw.range[1]
-    || !/^#[\da-f]{6}$/i.test(raw.color)||!['name','philosophy','genre'].every(k=>typeof raw[k]==='string'&&raw[k].trim()&&raw[k].length<=80)) throw Error('Check identity, strategy and BPM range.')
+    || typeof raw.color!=='string'|| !/^#[\da-f]{6}$/i.test(raw.color)||!['name','philosophy','genre'].every(k=>typeof raw[k]==='string'&&raw[k].trim()&&raw[k].length<=80)) throw Error('Check identity, strategy and BPM range.')
   const {name,color,genre,range,philosophy,strategy,fx,role}=raw
   return {name,color,genre,range,philosophy,strategy,fx,role,needs:role==='agent'?['inspect','transport','mix','effects','cross']:[]}
 }

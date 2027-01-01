@@ -145,7 +145,7 @@ export class Mixer {
   }
   load(id,track){
     const d=this.decks[id]
-    Object.assign(d,{track,token:d.token+1,position:0,playing:false,level:0,bpm:track.bpm,
+    Object.assign(d,{track,reportAt:null,manual:false,token:d.token+1,position:0,playing:false,level:0,bpm:track.bpm,
       confidence:track.confidence,grid:0,tempo:0,loop:null,cues:Array(4).fill(null)})
     if(this.ready) this.upload(d)
   }

@@ -190,8 +190,8 @@ export function createVenue(root,{m,s,options,enable,guard,notice}){
    const pos=beatLength(d)?(d.position-d.grid)/beatLength(d):0
    const bass=(m.spectrum?.[1]||0)/255
    const want=intensity*bass*(1+Math.cos(2*Math.PI*pos))*.35
-   fx=intensity?.82*fx+.18*want:0
-   scene.update(m,intensity,seat?.76:1.02)
+   fx=intensity ? .82*fx+.18*want : 0
+   scene.update(m,intensity,seat ? .76 : 1.02)
    get('energy').textContent='Simulated crowd · '+(bass>.68?'Moving':bass>.2?'Listening':'Quiet')
  }
  function desktop(t){
