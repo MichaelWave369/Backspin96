@@ -1,5 +1,5 @@
 import {decks,beatLength,effective,other,loopAt,clamp} from './audio.js'
-import {AgentDeck,handover,limits,nextBeat} from './agent.js'
+import {AgentDeck,describeTransition,limits,nextBeat} from './agent.js'
 import {Ledger} from './session.js'
 import {roster} from './foundry.js'
 export class Console96 {
@@ -10,6 +10,7 @@ export class Console96 {
     this.dj=this.djs[0]
     this.pads=Array(8).fill(null)
     this.human='host'
+    this.transitionRevision=0
     this.agent=new AgentDeck({decks:mix.decks,tracks,
       apply:(c,name)=>{
         if (c.op==='play'&&this.armedStart?.id===c.id) {
@@ -104,6 +105,7 @@ export class Console96 {
   assign(id,owner,delay=0){
     if(!decks.includes(id)||!['host','guest'].includes(owner))throw Error('Bad handover')
     if(delay&&this.agent.active)throw Error('Wait for the active handoff or take over first.')
+    this.transitionRevision++
     if(delay){this.transfer={at:this.now+delay,id,owner};this.log.push('scheduled-owner',this.transfer);return}
     this.transfer=null
     this.agent.stop(this.now)
@@ -116,6 +118,7 @@ export class Console96 {
     const d=this.m.decks[id]
     if(this.human!=='host' && (op==='cross'||op==='master'||(op==='pad'?this.padGuest!==true:
       ['filter','echo'].includes(op)&&this.fxGuest?false:d?.owner!=='guest'))) throw Error('Guest lacks control. Pass the deck or enable guest FX in Settings.')
+    this.transitionRevision++
     if(this.replay){this.replay=null;this.notice('Rehearsal interrupted. Live controls restored.')}
     if(this.agent.active && (id==='Mix'||this.agent.active.decks.includes(id)||['select','seek','cue','tempo','grid','bpm','play','loop','jog'].includes(op)))
       this.agent.stop(this.now)
@@ -206,17 +209,19 @@ export class Console96 {
     if(Object.values(this.m.decks).some(d=>d.owner!=='host'||(d.track&&!d.track.approved)))throw Error('Approve loaded tracks and return all four decks to the host first.')
     return {from,a,b}
   }
-  run(to,dj=this.dj,beats=8,startOutgoing=false) {
+  run(to,dj=this.dj,beats=8,startOutgoing=false,options) {
     const {from,a,b}=this.checkHandoff(to)
     if(dj?.role!=='agent')throw Error('Select a scripted DJ profile.')
     if(!a.playing&&!startOutgoing)throw Error('Start deck '+from+' before handing off.')
     const start=!a.playing
     // Plan against the intended outgoing clock, but do not play before every
     // capability, ownership, consent and queued-command check succeeds.
-    const plan=handover(start?{...a,playing:true}:a,b,dj,this.now,beats)
+    const detail=describeTransition(start?{...a,playing:true}:a,b,dj,this.now,options,beats)
+    const {plan,mode,sync,beats:durationBeats,tempoStatus,pitch,gridStatus}=detail
     if(this.commons?.enabled)this.commons.permit(false)
     this.agent.grant(dj,[from,to],dj.needs,this.now)
     if(!plan.every(c=>this.agent.submit(c,this.now))){this.agent.stop(this.now,'invalid plan');throw Error('Plan refused.')}
+    this.log.push('transition-plan',{mode,sync,beats:durationBeats,tempoStatus,pitch,gridStatus,from,to,profile:dj.name,classification:'planned-estimate'})
     this.recovery={id:to,low:b.low,filter:b.filter,echo:b.echo,tempo:b.tempo,cross:this.m.cross}
     // Apply initial commands first. tick records and releases on an execution
     // fault instead of throwing; a released grant must never start a deck.
@@ -248,6 +253,7 @@ export class Console96 {
     this.paint()
   }
   stop(){
+    this.transitionRevision++
     this.agent.stop(this.now)
     this.replay=this.transfer=null
     this.m.stop()
