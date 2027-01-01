@@ -73,7 +73,7 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
       <div class="row">${action('take',s.capture?'Finish take':'Start take')}${action('replay','Replay take',disabled(!s.take||s.capture))}</div></div>
       <h3>Latest events</h3><div class="eventlist">${s.log.events.slice(-18).reverse().map(e=>`<p>${clock(e.ms/1000)} · ${esc([e.actor,e.type,e.op||e.status||e.reason,e.id,e.reason,e.deltaMs!=null?e.deltaMs+'ms':''].filter(Boolean).join(' '))}</p>`).join('')}</div>`
   }
-  const keys=`<div class="block"><p><kbd>A</kbd> / <kbd>K</kbd> &nbsp; Play or pause A / B</p><p><kbd>S</kbd> / <kbd>L</kbd> &nbsp; Cue to start A / B</p><p><kbd>Space</kbd> &nbsp; Start both or stop from the page background</p><p><kbd>1–4</kbd> / <kbd>5–8</kbd> &nbsp; Set or trigger hot cues. Shift clears.</p><p><kbd>[</kbd> / <kbd>\\</kbd> / <kbd>]</kbd> &nbsp; Cut A, center or B</p><p><kbd>X</kbd> &nbsp; Take over &nbsp; <kbd>Esc</kbd> &nbsp; Stop all or dismiss a dialog</p></div>
+  const keys=`<div class="block"><p><kbd>A</kbd> / <kbd>K</kbd> &nbsp; Play or pause A / B</p><p><kbd>S</kbd> / <kbd>L</kbd> &nbsp; Cue to start A / B</p><p><kbd>Space</kbd> &nbsp; Start both or stop from the page background</p><p><kbd>1–4</kbd> / <kbd>5–8</kbd> &nbsp; Set or trigger hot cues. Shift clears.</p><p><kbd>[</kbd> / <kbd>\\</kbd> / <kbd>]</kbd> &nbsp; Cut A, center or B</p><p><kbd>X</kbd> &nbsp; Take over &nbsp; <kbd>Esc</kbd> &nbsp; Stop all and dismiss an open dialog</p></div>
     <p>Drag a spinning record to scratch, or cue a paused record by dragging. Drag knobs vertically. Use arrow keys on sliders or double-click to reset. Click a track title to edit its BPM or move the beat grid.</p>`
   function show(type,id=trackId){
     trackId=id

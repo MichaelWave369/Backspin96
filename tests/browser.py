@@ -49,6 +49,39 @@ def exercise(engine, url):
         expect(button('Take over')).to_be_disabled()
         button('Stop all Esc').click()
         expect(button('A Play')).to_be_visible()
+        # Escape must stop the actual transport even while a dialog or a
+        # pointer gesture owns focus. A release from before the stop cannot play.
+        button('A Play').click()
+        expect(button('A Pause')).to_be_visible()
+        button('Settings').click()
+        page.keyboard.press('Escape')
+        expect(page.locator('#modal')).not_to_be_visible()
+        expect(button('A Play')).to_be_visible()
+        disc = page.locator('#A .disc')
+        disc.scroll_into_view_if_needed()
+        box = disc.bounding_box()
+        assert box
+        page.mouse.move(box['x']+box['width']/2,box['y']+box['height']/2)
+        page.mouse.down()
+        page.keyboard.press('Escape')
+        page.mouse.up()
+        page.wait_for_timeout(350)
+        expect(button('A Play')).to_be_visible()
+        # Local manual proposals remain inert until the distinct host click.
+        button('Manual plan').click()
+        page.locator('#manualExample').click()
+        page.locator('#manualPreview').click()
+        expect(page.locator('#manualSummary')).to_contain_text('no live agent')
+        expect(page.locator('#manualCommit')).to_be_enabled()
+        expect(page.locator('#agentLight')).not_to_have_class('on')
+        page.locator('#manualText').fill(page.locator('#manualText').input_value()+' ')
+        expect(page.locator('#manualCommit')).to_be_disabled()
+        page.locator('#manualPreview').click()
+        page.locator('#manualCommit').click()
+        expect(button('Take over')).to_be_enabled()
+        button('Take over').click()
+        expect(button('Take over')).to_be_disabled()
+        button('Stop all Esc').click()
         page.locator('#pick').set_input_files(fixture())
         expect(page.locator('#A strong')).to_have_text('Test pulse', timeout=10000)
         button('MashLab').click()
@@ -104,6 +137,30 @@ def exercise(engine, url):
         expect(page.locator('[data-action=vote0]')).to_have_count(0)
         page.locator('[data-action=finish]').click()
         button('Booth').click()
+        # Dedicated stage selector works even in engines without actual XR.
+        button('Venue').click()
+        for venue, name in [('warehouse',"Warehouse '96"),('reactor','Underground Reactor'),
+                            ('rooftop','Neon Rooftop'),('home','Infinite Home Rave Chamber'),
+                            ('festival','Outdoor Festival')]:
+            page.locator('#venuePreset').select_option(venue)
+            if page.locator('#warehouse').is_visible():
+                expect(page.locator('#venueTitle')).to_have_text(name)
+            else:
+                expect(page.locator('#roomInfo')).to_contain_text('unavailable')
+        button('Booth').click()
+        button('Stop all Esc').click()
+        # Read-only source-shaped metadata is reviewed in a separate page.
+        page.goto(url+'src/review/index.html')
+        page.locator('#example').click()
+        page.locator('#review').click()
+        expect(page.locator('#output')).to_contain_text('PROPOSED_LOCAL_SCHEMA_FIXTURE')
+        page.locator('#source').select_option(label='AgentEar synthetic')
+        page.locator('#example').click()
+        page.locator('#review').click()
+        expect(page.locator('#output')).to_contain_text('SYNTHETIC_SHAPE_ONLY')
+        page.locator('#text').fill(page.locator('#text').input_value()+' ')
+        page.locator('#review').click()
+        expect(page.locator('#status')).to_contain_text('Refused')
         assert not faults, faults
         assert not remote, remote
         print(engine.name, browser.version, 'passed', flush=True)

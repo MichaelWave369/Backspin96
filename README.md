@@ -4,7 +4,7 @@
 
 [Enter the booth](https://michaelwave369.github.io/Backspin96/) · [Classic v1.5.0](https://michaelwave369.github.io/Backspin96/classic/) · [Original MoreBounceLabs studio](https://michaelwave369.github.io/MoreBounceLabs/backspin.html) · [CI](https://github.com/MichaelWave369/Backspin96/actions/workflows/ci.yml)
 
-A local-first DJ instrument for humans and scripted collaborators. Two vinyl decks, two optional layers, a battle mixer and a navigable warehouse run in one browser. This is a release candidate. Audio stays on the device. Network performance and Quest 3 certification are open work.
+A local-first DJ instrument for humans and scripted collaborators. Two vinyl decks, two optional layers, a battle mixer and a navigable warehouse run in one browser. This is release candidate 2. Audio stays on the device. Network performance and Quest 3 certification are open work.
 
 ## First mix
 
@@ -22,7 +22,7 @@ A local-first DJ instrument for humans and scripted collaborators. Two vinyl dec
 | AgentDeck | Choose a scripted DJ, grant track access, export a portable identity or build one in DJ Foundry. Imported audio starts private. |
 | Battle96 | Choose two human, agent or team sides, a genre and timed challenge. Keep local audience votes distinct from optional technical metrics. |
 | RaveGrid | Add sets to North and South, pick a monitored stage and launch the local rehearsal. The lineup can include human and agent slots. |
-| Venue | Explore Warehouse ’96. Play a track to drive the spectrum and lights. Enter VR appears only on a capable browser. |
+| Venue | Explore five local 3D stages including Warehouse ’96. Play a track to drive the spectrum and lights. Enter VR appears only on a capable browser. |
 
 ## Run locally
 
