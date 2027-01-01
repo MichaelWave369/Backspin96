@@ -113,12 +113,18 @@ test('JSON event log is bounded',()=>{
  for(let i=0;i<16001;i++)log.push('command',{i})
  assert.equal(log.dropped,1000);assert.equal(log.events.length,15001)
 })
-test('battle timing, objective overs and distinct local votes',()=>{
+test('battle timing, observed overs and distinct local votes',()=>{
  const b=new Battle({names:['a','b'],seconds:10,now:5,hits:0,technical:true})
- b.observe(5.1,0,50);b.observe(15,2,-70)
+ for(let t=5.25;t<15;t+=.25)b.observe(t,0,50)
+ b.observe(15,0)
+ for(let t=15.25;t<25;t+=.25)b.observe(t,2,-70)
+ b.observe(25,2)
  assert.equal(b.side(25),2)
+ assert.equal(b.vote('Guest',1),false)
+ b.finish('complete',25)
  assert.equal(b.vote('Guest',1),true);assert.equal(b.vote(' guest ',0),false)
- assert.deepEqual(b.results().map(r=>[r.tech,r.votes,r.score]),[[2,0,2],[0,1,1]])
+ assert.deepEqual(b.results().map(r=>[r.tech,r.votes,r.over]),[[2,0,0],[0,1,2]])
+ assert.ok(b.results().every(r=>!Object.hasOwn(r,'score')))
 })
 test('genre enforcement blocks a different crate entry',()=>{
  const {mix,s}=booth()
@@ -166,4 +172,24 @@ test('late handoff restores previous tone and crossfader',()=>{
  s.agent.tick(3)
  assert.equal(mix.decks.B.low,0);assert.equal(mix.decks.B.echo,0)
  assert.equal(mix.cross,-.8)
+})
+
+test('scripted or scheduled auto-start never plays or reclaims decks before full grant',()=>{
+ for(const fault of ['main owner','layer owner','layer consent','guest role','transfer','invalid profile']){
+  const {mix,s,agent,tracks}=booth()
+  mix.ready=true;mix.ctx={currentTime:0,sampleRate:48000}
+  if(fault==='main owner')mix.decks.A.owner='guest'
+  if(fault==='layer owner')mix.decks.C.owner='guest'
+  if(fault==='layer consent')mix.load('C',tracks.get('local'))
+  if(fault==='guest role')s.human='guest'
+  if(fault==='transfer')s.transfer={id:'A'}
+  const before=Object.values(mix.decks).map(d=>d.owner)
+  assert.throws(()=>s.run('B',fault==='invalid profile'?{...DJs[0],role:'human'}:DJs[0],4,true),undefined,fault)
+  assert.equal(mix.decks.A.playing,false);assert.equal(agent.active,null)
+  assert.deepEqual(Object.values(mix.decks).map(d=>d.owner),before)
+ }
+ const {mix,s,agent}=booth()
+ mix.ready=true;mix.ctx={currentTime:0,sampleRate:48000}
+ s.run('B',DJs[0],4,true)
+ assert.equal(mix.decks.A.playing,true);assert.ok(agent.active)
 })

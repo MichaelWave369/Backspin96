@@ -3,6 +3,13 @@ export const decks = ['A','B','C','D']
 export const clamp = (n,lo,hi) => Math.min(hi,Math.max(lo,n))
 export const other = id => ({A:'B', B:'A', C:'D', D:'C'})[id]
 export const left = id => id==='A'||id==='C'
+export const RECORD_LIMIT_BYTES=64*1024**2
+export class ActionEpoch {
+  generation=0
+  capture(){return this.generation}
+  invalidate(){this.generation++}
+  check(captured){if(captured!==this.generation) throw Error('Pending action cancelled by human control.')}
+}
 export function validateFile(file) {
   if (!file || !file.size || file.size>48*1024**2 || !/\.(mp3|wav|m4a|ogg|aac|opus|flac|webm|aiff?)$/i.test(file.name))
     throw Error('Choose an audio file up to 48 MiB.')
@@ -81,6 +88,8 @@ export class Mixer {
     if(!this.opening) this.opening=this.open().catch(async err=>{
       await this.ctx?.close().catch(()=>{})
       this.ctx=null
+      this.ready=false
+      for(const key of ['nodes','bus','volume','scope','spectrum','delay','feedback','echoReturn','pads','rec'])this[key]=null
       this.opening=null
       throw err
     })
@@ -105,7 +114,9 @@ export class Mixer {
     this.delay=new DelayNode(c,{delayTime:.3125,maxDelayTime:1})
     this.feedback=gain(.39)
     this.delay.connect(this.feedback).connect(this.delay)
-    this.delay.connect(gain(.52)).connect(this.bus)
+    this.echoReturn=gain(.52)
+    this.echoReturn.connect(this.bus)
+    this.delay.connect(this.echoReturn)
     this.pads=gain(.65)
     this.pads.connect(this.bus)
     const compressor=new DynamicsCompressorNode(c,{threshold:-5,ratio:16,knee:3,attack:.003,release:.14})
@@ -140,7 +151,7 @@ export class Mixer {
     this.ready=true
   }
   post(d,op,value,at) {
-    this.nodes?.[d.id].player.port.postMessage({op,value,at,token:d.token})
+    this.nodes?.[d.id]?.player?.port?.postMessage({op,value,at,token:d.token})
   }
   upload(d) {
     this.post(d,'load',d.track.channels)
@@ -153,6 +164,11 @@ export class Mixer {
     Object.assign(d,{track,reportAt:null,manual:false,token:d.token+1,position:0,playing:false,level:0,bpm:track.bpm,
       confidence:track.confidence,grid:0,tempo:0,loop:null,cues:Array(4).fill(null)})
     if(this.ready) this.upload(d)
+  }
+  unload(id){
+    const d=this.decks[id]
+    Object.assign(d,{track:null,reportAt:null,manual:false,token:d.token+1,position:0,playing:false,level:0,bpm:null,confidence:0,grid:0,loop:null,cues:Array(4).fill(null)})
+    this.post(d,'unload')
   }
   smooth(param,value) { param.setTargetAtTime(value,this.time,.009) }
   fade(value) {
@@ -198,16 +214,17 @@ export class Mixer {
   stop(){
     for(const d of Object.values(this.decks)) {
       if(this.ready&&d.track) this.play(d.id,false)
+      d.playing=false;d.level=0
       this.post(d,'jog',1)
     }
-    for(const v of this.voices) v.stop()
+    for(const v of [...this.voices]) this.releaseVoice(v)
     if(this.ready){
       this.delay.disconnect()
       this.feedback.disconnect()
       const old=this.delay
       this.delay=new DelayNode(this.ctx,{delayTime:.3125,maxDelayTime:1})
       this.delay.connect(this.feedback).connect(this.delay)
-      this.delay.connect(new GainNode(this.ctx,{gain:.52})).connect(this.bus)
+      this.delay.connect(this.echoReturn)
       for(const {send} of Object.values(this.nodes)) {send.disconnect(old);send.connect(this.delay)}
     }
   }
@@ -223,17 +240,36 @@ export class Mixer {
     env.gain.linearRampToValueAtTime(0,t+len/(track.rate*rate))
     v.connect(env).connect(this.pads)
     this.voices.add(v)
-    v.onended=()=>this.voices.delete(v)
-    v.start()
+    v.onended=()=>this.releaseVoice(v,false)
+    v.cleanup=()=>{v.disconnect();env.disconnect()}
+    try{v.start()}catch(err){this.releaseVoice(v,false);throw err}
+  }
+  releaseVoice(v,stop=true){
+    if(!this.voices.delete(v))return
+    if(stop){try{v.stop()}catch{}}
+    v.cleanup?.()
   }
   record(done){
     if(!this.rec) throw Error('Recording is unavailable in this browser.')
+    if(this.recorder)throw Error('Finish the current recording first.')
     const parts=[]
+    let bytes=0,truncated=false
     const type=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t))
-    const r=this.recorder=new MediaRecorder(this.rec.stream,type?{mimeType:type}:{})
-    r.ondataavailable=e=>{ if(e.data.size)parts.push(e.data) }
-    r.onstop=()=>{ clearTimeout(this.recTimer); this.recorder=null; done(new Blob(parts,{type:r.mimeType})) }
+    const r=new MediaRecorder(this.rec.stream,type?{mimeType:type}:{})
+    r.ondataavailable=e=>{
+      if(truncated||!e.data.size)return
+      if(bytes+e.data.size>RECORD_LIMIT_BYTES){
+        truncated=true
+        if(r.state==='recording')r.stop()
+        return
+      }
+      bytes+=e.data.size;parts.push(e.data)
+    }
+    // Do not offer a possibly malformed/truncated container as a valid recording.
+    r.onstop=()=>{ clearTimeout(this.recTimer); this.recorder=null; done(new Blob(truncated?[]:parts,{type:r.mimeType}),{truncated}) }
+    r.onerror=()=>{truncated=true;if(r.state==='recording')r.stop()}
     r.start(1000)
+    this.recorder=r
     this.recTime=this.time
     this.recTimer=setTimeout(()=>{ if(r.state==='recording') r.stop() },30*60*1000)
   }

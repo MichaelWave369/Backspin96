@@ -4,13 +4,13 @@
 
 [Enter the booth](https://michaelwave369.github.io/Backspin96/) · [Classic v1.5.0](https://michaelwave369.github.io/Backspin96/classic/) · [Original MoreBounceLabs studio](https://michaelwave369.github.io/MoreBounceLabs/backspin.html) · [CI](https://github.com/MichaelWave369/Backspin96/actions/workflows/ci.yml)
 
-A local-first DJ instrument for humans and scripted collaborators. Two vinyl decks, two optional layers, a battle mixer and a navigable warehouse run in one browser. This is a release candidate. Audio stays on the device. Network performance and Quest 3 certification are open work.
+A local-first DJ instrument for humans and scripted collaborators. Two vinyl decks, two optional layers, a battle mixer and a navigable warehouse run in one browser. This is release candidate 2. Audio stays on the device. Network performance and Quest 3 certification are open work.
 
 ## First mix
 
 1. Press **Play** on A for Lab Break. Click a record to toggle it or drag it to scratch. Click the waveform to seek.
 2. Try a **4** beat loop. Tap a numbered hot cue to store it and tap again to jump. Shift-click to clear.
-3. Press **Mix to B**. Ion Relay brings in Warehouse Dub using the grid and a short echo send. Touch the mixer or hit **Take over** to reclaim it. **Esc** stops all decks when a dialog is closed.
+3. Press **Mix to B**. Ion Relay brings in Warehouse Dub using the grid and a short echo send. Touch the mixer or hit **Take over** to reclaim it. **Esc** stops all decks and cancels scheduled actions, including while a dialog is open.
 4. Use the folder icons for your own authorized tracks. Click a title to set the grid, correct BPM, add attribution and label a stem. **Sync** adjusts the pitch slider within ±16%. Check the downbeat by ear.
 5. Choose **REC** for the master audio. Click it again to save. **SetLedger** exports event JSON and can rehearse a take in the current tab. Use Settings for left-handed operation, guest controls, reduced motion, soundcheck and Classic. **?** opens the keyboard guide.
 
@@ -22,7 +22,7 @@ A local-first DJ instrument for humans and scripted collaborators. Two vinyl dec
 | AgentDeck | Choose a scripted DJ, grant track access, export a portable identity or build one in DJ Foundry. Imported audio starts private. |
 | Battle96 | Choose two human, agent or team sides, a genre and timed challenge. Keep local audience votes distinct from optional technical metrics. |
 | RaveGrid | Add sets to North and South, pick a monitored stage and launch the local rehearsal. The lineup can include human and agent slots. |
-| Venue | Explore Warehouse ’96. Play a track to drive the spectrum and lights. Enter VR appears only on a capable browser. |
+| Venue | Explore five local 3D stages including Warehouse ’96. Play a track to drive the spectrum and lights. Enter VR appears only on a capable browser. |
 
 ## Run locally
 
@@ -39,11 +39,14 @@ On Windows, use `py -3 -m http.server 8096 --bind 127.0.0.1 --directory dist`. O
 
 ## Engineering record
 
+- [Operation Infinite Rave369 RC2 evidence, limits and rollback](docs/INFINITE_RAVE369_RC2.md)
+
 - [Capabilities, release ledger and hardware test checklist](docs/VERIFICATION.md)
 - [Source audit, license scope, migration and rollback](docs/ORIGINS.md) · [Source manifest](PROVENANCE.json)
 - [Signal path, media handling and dependency review](docs/ARCHITECTURE.md)
 - [Visual system and Spatial96 venues](docs/DESIGN.md)
 - [AgentDeck protocol](docs/AGENTDECK.md) · [Types](contracts/backspin96.d.ts) · [Schema](contracts/agentdeck.schema.json)
 - [Ecosystem audit and network roadmap](docs/INTEGRATIONS.md)
+- [Commit-pinned ecosystem compatibility and local review desk](docs/B06_B07_INTEGRATION_REVIEW.md)
 
 [MIT](LICENSE) for this project. The [original MIT notice](classic/LICENSE) is retained. No grant for music you import is implied.

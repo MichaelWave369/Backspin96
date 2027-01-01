@@ -8,11 +8,13 @@ export const limits={tempo:[-16,16],gain:[0,1],filter:[-1,1],low:[-24,12],mid:[-
 const caps={play:'transport',seek:'transport',select:'library',echo:'effects',filter:'effects',pad:'pads',cross:'cross',gain:'mix',low:'mix',mid:'mix',high:'mix',tempo:'mix'}
 const keys=['v','id','deck','op','value','at','deadline','why']
 const finite=Number.isFinite
+// Single-line approval labels exclude control characters and directional overrides.
+export const safeApprovalText=(value,max)=>typeof value==='string'&&!!value.trim()&&value.length<=max&&!/[\x00-\x1f\x7f-\x9f\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069]/u.test(value)
 export function validate(c) {
   if (!c||typeof c!=='object'||Array.isArray(c)||Object.keys(c).length!==keys.length||!keys.every(k=>Object.hasOwn(c,k))) return 'shape'
   if(c.v!==1 || typeof c.id!=='string' || !/^[a-zA-Z0-9_-]{1,48}$/.test(c.id) || !decks.includes(c.deck)) return 'identity'
   if(typeof c.op!=='string'||!Object.hasOwn(caps,c.op)) return 'operation'
-  if(typeof c.why!=='string'||!c.why.trim()||c.why.length>160) return 'explanation'
+  if(!safeApprovalText(c.why,160)) return 'explanation'
   if(!finite(c.at)||!finite(c.deadline)||c.at<0||c.deadline<c.at||c.deadline-c.at>0.5) return 'deadline'
   if(c.op==='select') return typeof c.value==='string' && /^[a-zA-Z0-9-]{1,64}$/.test(c.value)?null:'track'
   if(c.op==='play') return typeof c.value==='boolean'?null:'boolean'
@@ -35,9 +37,22 @@ export class AgentDeck {
     })}
   }
   grant(dj,ids,caps,now) {
-    if(!ids.length||!ids.every(id=>decks.includes(id))) throw Error('Invalid deck')
+    if(!Array.isArray(ids)||!ids.length||ids.length>4||new Set(ids).size!==ids.length||!ids.every(id=>decks.includes(id))||
+       !Array.isArray(caps)||!caps.length||new Set(caps).size!==caps.length||!caps.every(cap=>['inspect','transport','library','mix','effects','cross','pads'].includes(cap))||
+       !safeApprovalText(dj?.name,96)||!Number.isFinite(now)||now<0)throw Error('Invalid scoped grant')
+    // Reject ownership escalation before replacing a valid outstanding grant.
+    const hostOwned=id=>{const owner=this.state[id].owner
+      return owner==='host'||(owner==='agent'&&this.active?.previous[this.active.decks.indexOf(id)]==='host')
+    }
+    if(ids.some(id=>!hostOwned(id)))throw Error('Host-owned decks required')
+    if(caps.includes('cross')&&caps.includes('library'))throw Error('Track selection and crossfader need separate grants.')
+    const crossScope=caps.includes('cross')?decks.map(id=>{
+      const d=this.state[id]
+      if(!hostOwned(id)||(d.track&&!d.track.approved))throw Error('Crossfader requires approved tracks and host ownership on all four decks.')
+      return {id,token:d.token,track:d.track?.id??null}
+    }):null
     this.stop(now,'replaced')
-    this.active={name:dj.name,decks:[...ids],caps:[...caps],end:now+60,previous:ids.map(id=>this.state[id].owner)}
+    this.active={name:dj.name,decks:[...ids],caps:[...caps],end:now+60,previous:ids.map(id=>this.state[id].owner),crossScope}
     for (const id of ids) this.state[id].owner='agent'
     this.seen.clear()
     this.receipt({status:'granted',time:now,dj:dj.name,decks:[...ids],caps:[...caps]})
@@ -49,6 +64,12 @@ export class AgentDeck {
     if(!a.caps.includes(caps[c.op])) return 'capability'
     if(!Number.isFinite(now)||now>c.deadline || now>=a.end) return 'late'
     if(c.at>now+32 || c.deadline>a.end) return 'horizon'
+    if(a.crossScope||a.trackScope)for(const bound of a.crossScope||a.trackScope){
+      const d=this.state[bound.id]
+      if(d.owner!==(a.decks.includes(bound.id)?'agent':'host'))return 'owner'
+      if(d.track&&!d.track.approved)return 'unapproved'
+      if(d.token!==bound.token||(d.track?.id??null)!==bound.track)return 'changed-track'
+    }
     if(c.op==='select'&&!this.tracks.get(c.value)?.approved) return 'unapproved'
     if(c.op!=='select'&&!this.state[c.deck].track?.approved) return 'unapproved'
     return null

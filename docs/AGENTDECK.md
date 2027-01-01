@@ -27,7 +27,7 @@ Read [the types](../contracts/backspin96.d.ts), [JSON Schema](../contracts/agent
 | cross | cross | −1…1 between A/C and B/D |
 | pads + library | pad | Integer 0…7. Disabled for built-in performers. |
 
-1. The host creates a scoped grant with a 60-second upper bound. The provider cannot submit an owner field. A fresh grant cancels outstanding work. Deck ownership and track consent are checked at admission and dispatch.
+1. The host creates a scoped grant with a 60-second upper bound. The provider cannot submit an owner field. A fresh grant cancels outstanding work. Deck ownership and track consent are checked at admission and dispatch. A crossfader grant binds all four deck identities and approval states; any changed track, guest owner or unapproved loaded track refuses or cancels the plan. A track-selection grant is separate from crossfader authority.
 2. The clock is AudioContext time in seconds. Commands may be scheduled at most 32 seconds ahead. Deadlines are inclusive, no more than 0.5 seconds after the target and within the grant. IDs are unique per grant. The queue holds at most 128 pending commands and 256 accepted IDs. The built-in scripts use a 120 ms grace interval. Stage changes use absolute offsets.
 3. Admission yields scheduled or refused receipts. A running plan produces executed, missed or cancelled receipts and a release reason. The incoming play edge is placed on the worklet timeline in advance. The dispatch receipt measures host time, not the acoustic edge. Parameter moves use a bounded host queue and short Web Audio smoothing. The grid is an estimate. No phase lock, latency SLA or sample-exact transition is claimed.
 4. A missed command cancels the remaining plan. An armed start is cancelled, the temporary transition controls are restored on timing or execution failure and the human regains authority. Manual takeover preserves the live mix. If the incoming downbeat has already sounded, cancellation cannot retract it. Human changes, takeovers and scheduled handovers are recorded.
@@ -36,3 +36,18 @@ Read [the types](../contracts/backspin96.d.ts), [JSON Schema](../contracts/agent
 ## Future providers
 
 An opt-in adapter may receive a redacted inspection snapshot and return plain proposals to the host. Keep inference outside the render graph, map the provider clock at receipt, limit batch size and time, reject unknown fields and revalidate at dispatch. For Ollama or PhiStream, first pin the provider’s own schema and endpoint, use mock responses, and test offline cancellation and timeout. No external runtime is required or contacted. Never send track bytes or local titles without specific consent.
+
+## Manual proposal adapter
+
+Select Manual plan in the footer, paste a JSON envelope with format
+`backspin96.manual-plan/1`, name and commands, then review. The example button
+shows the exact shape. The command fields are the existing eight-field proposal,
+but `at` and `deadline` are **relative seconds** from the future local start.
+This is an original local adapter, not a remote agent API or model connection.
+The preview is inert, expires after 30 seconds and is bound to the exact input,
+host ownership, track identity/generation and consent. The explicit second
+host click consumes the review and submits a single bounded plan (32 commands,
+30 seconds, no select or pad). A crossfader proposal checks every affected deck,
+including auxiliary decks. No file, network, model, or arbitrary code access.
+Unverified plan authorship is not authenticated identity. Take over or Esc
+cancels remaining work. Timing remains subject to host scheduling.

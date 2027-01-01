@@ -14,12 +14,22 @@ export class Transport {
     this.pending.length = 0
   }
   command({op, value, at, token}) {
+    // Worklet messages from a previous load must not control the replacement track.
+    if(op!=='load' && op!=='unload' && token!==this.token) return
+    if((op==='load'||op==='unload') && Number.isSafeInteger(this.token) &&
+       (!Number.isSafeInteger(token)||token<=this.token)) return
     switch (op) {
       case 'load':
         this.buffer = value
         this.frames = value[0].length
         this.reset()
         this.token = token
+        break
+      case 'unload':
+        this.buffer=[]
+        this.frames=0
+        this.reset()
+        this.token=token
         break
       case 'play':
         if (!value) this.pending.length = 0

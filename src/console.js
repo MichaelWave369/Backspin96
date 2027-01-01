@@ -1,11 +1,12 @@
 import {decks,beatLength,effective,other,loopAt,clamp} from './audio.js'
-import {DJs,AgentDeck,handover,limits,nextBeat} from './agent.js'
+import {AgentDeck,handover,limits,nextBeat} from './agent.js'
 import {Ledger} from './session.js'
+import {roster} from './foundry.js'
 export class Console96 {
   constructor(mix,tracks,notice,paint) {
     this.m=mix;this.tracks=tracks;this.notice=notice;this.paint=paint
     this.log=new Ledger()
-    this.djs=structuredClone(DJs)
+    this.djs=roster()
     this.dj=this.djs[0]
     this.pads=Array(8).fill(null)
     this.human='host'
@@ -68,7 +69,7 @@ export class Console96 {
     this.pads=structuredClone(initial.pads)
     for(const [id,state] of Object.entries(initial.decks)){
       const d=this.m.decks[id]
-      if(!state.track){d.track=null;d.playing=false;d.level=0;d.token++;continue}
+      if(!state.track){this.m.unload(id);continue}
       this.m.load(id,this.tracks.get(state.track))
       const {track,token,playing,...rest}=structuredClone(state)
       Object.assign(d,rest)
@@ -146,7 +147,7 @@ export class Console96 {
       this.capture.moves.push({at:m.time-this.capture.start,id,op,v:structuredClone(v)})
       if(this.capture.moves.length>=4096){this.takeEnd();this.notice('Take saved at the 4,096 move limit.')}
     }
-    if(this.battle && ['play','hot','pad','loop','cross'].includes(op) && !(op==='play'&&!v)){
+    if(this.battleActive && this.battle && ['play','hot','pad','loop','cross'].includes(op) && !(op==='play'&&!v)){
       const ref=m.decks.A.playing?m.decks.A:m.decks.B
       if(beatLength(ref) && ref.playing && ref.reportAt!=null){
         const beats=(ref.position-ref.grid)/beatLength(ref)
@@ -178,17 +179,30 @@ export class Console96 {
     const l=loopAt(d,beats)
     this.action(id,'slice',{index,sample:{id:d.track.id,start:l.start,length:Math.min(l.end-l.start,d.track.rate*8),rate:1+d.tempo/100}})
   }
-  run(to,dj=this.dj,beats=8) {
-    if(this.human!=='host'||this.replay||this.agent.active)throw Error('Host only. Finish or cancel the current automation.')
+  checkHandoff(to){
+    if(this.human!=='host'||this.replay||this.agent.active||this.transfer)throw Error('Host only. Finish or cancel the current automation.')
+    if(!['A','B'].includes(to))throw Error('Choose a main deck.')
     const from=other(to),a=this.m.decks[from],b=this.m.decks[to]
-    if(!a.playing)throw Error('Start deck '+from+' before handing off.')
-    if(!a.track?.approved || !b.track?.approved)throw Error('Open AgentDeck and approve both tracks for this session.')
-    if([a,b].some(d=>d.owner!=='host'))throw Error('Return both decks to the host first.')
-    const plan=handover(a,b,dj,this.now,beats)
+    if(!a.track?.approved||!b.track?.approved)throw Error('Open AgentDeck and approve both tracks for this session.')
+    if(Object.values(this.m.decks).some(d=>d.owner!=='host'||(d.track&&!d.track.approved)))throw Error('Approve loaded tracks and return all four decks to the host first.')
+    return {from,a,b}
+  }
+  run(to,dj=this.dj,beats=8,startOutgoing=false) {
+    const {from,a,b}=this.checkHandoff(to)
+    if(dj?.role!=='agent')throw Error('Select a scripted DJ profile.')
+    if(!a.playing&&!startOutgoing)throw Error('Start deck '+from+' before handing off.')
+    const start=!a.playing
+    // Plan against the intended outgoing clock, but do not play before every
+    // capability, ownership, consent and queued-command check succeeds.
+    const plan=handover(start?{...a,playing:true}:a,b,dj,this.now,beats)
     if(this.commons?.enabled)this.commons.permit(false)
     this.agent.grant(dj,[from,to],dj.needs,this.now)
     if(!plan.every(c=>this.agent.submit(c,this.now))){this.agent.stop(this.now,'invalid plan');throw Error('Plan refused.')}
     this.recovery={id:to,low:b.low,filter:b.filter,echo:b.echo,tempo:b.tempo,cross:this.m.cross}
+    if(start){
+      try{this.action(from,'play',true,'host-approved scripted start',true)}
+      catch(err){this.agent.stop(this.now,'execution');if(a.playing)this.m.play(from,false);throw err}
+    }
     this.agent.tick(this.now)
     const entry=plan.find(c=>c.op==='play')
     if(entry&&this.agent.active&&this.m.ready&&entry.at>this.now){
