@@ -10,7 +10,7 @@ export class Ledger {
   export(mix,tracks,config){
     return {format:'setledger96/1',version,started:this.date,sampleRate:mix.ctx?.sampleRate??null,
       configuration:config,ownership:Object.fromEntries(decks.map(id=>[id,mix.decks[id].owner])),
-      tracks:[...tracks.values()].map(({id,name,artist,genre,key,bpm,duration,approved})=>({id,name,artist,genre,key,bpm,duration,approved})),
+      tracks:[...tracks.values()].map(({id,name,artist,genre,key,bpm,duration,approved,stem})=>({id,name,artist,genre,key,bpm,duration,approved,stem})),
       dropped:this.dropped,events:this.events}
   }
 }

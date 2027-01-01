@@ -1,6 +1,7 @@
 import {Crate,Mixer,decks,clamp,other} from './audio.js'
 import {Console96} from './console.js'
 import {$,$$,icon,clock,deckMarkup,mixerMarkup,refresh,meters,updateDials,wave} from './view.js'
+import {attachCommons} from './commons.js'
 import {installPanels} from './panels.js'
 const m=new Mixer(),crate=new Crate()
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -29,6 +30,7 @@ function paint(id,op) {
   }
 }
 const s=new Console96(m,crate.tracks,notice,paint)
+s.commons=attachCommons(s,m)
 m.fault=msg=>{s.stop();notice(msg)}
 function prefs(){
   document.body.classList.toggle('mirror',options.mirror)
@@ -61,10 +63,10 @@ $('#pick').onchange=guard(async e=>{
 })
 ui=installPanels({s,m,crate,options,prefs,pick,save,notice,enable,guard,paint})
 function stop(){
-  s.stop();ui.cancel();notice('All decks, effects and scheduled performances stopped.')
+  s.commons.permit(false);s.stop();ui.cancel();notice('All decks, effects and scheduled performances stopped.')
 }
 $('#stop').onclick=stop
-$('#override').onclick=()=>{s.agent.stop(s.now);s.replay=null;s.human='host';s.transfer=null;ui.cancel();paint();notice('Manual control. Playback continues.')}
+$('#override').onclick=()=>{s.commons.permit(false);s.agent.stop(s.now);s.replay=null;s.human='host';s.transfer=null;ui.cancel();paint();notice('Manual control. Playback continues.')}
 $('#handoff').onclick=guard(async()=>{
  const to=target()
  await enable()

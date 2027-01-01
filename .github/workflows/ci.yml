@@ -37,5 +37,10 @@ jobs:
         run: |
           python -m pip install playwright==1.56.0
           python -m playwright install --with-deps chromium firefox webkit
-      - name: Exercise the standalone build
-        run: python tests/browser.py
+          sudo apt-get install -y --no-install-recommends pulseaudio pulseaudio-utils
+      - name: Exercise the standalone build with a virtual output device
+        run: |
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=backspin96 rate=48000
+          pactl set-default-sink backspin96
+          python tests/browser.py

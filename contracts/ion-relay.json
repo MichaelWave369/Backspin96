@@ -1,0 +1,20 @@
+{
+  "name": "Ion Relay",
+  "color": "#c1ff42",
+  "genre": "Breaks",
+  "range": [
+    80,
+    180
+  ],
+  "philosophy": "Leave room for the incoming kick.",
+  "strategy": "blend",
+  "fx": "echo",
+  "role": "agent",
+  "needs": [
+    "inspect",
+    "transport",
+    "mix",
+    "effects",
+    "cross"
+  ]
+}

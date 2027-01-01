@@ -35,7 +35,11 @@ def exercise(engine, url):
             assert page.locator('html').evaluate('el => el.scrollWidth <= el.clientWidth+1'), width
         button = lambda name: page.get_by_role('button', name=name, exact=True)
         button('A Play').click()
-        expect(button('A Pause')).to_be_visible(timeout=8000)
+        try:
+            expect(button('A Pause')).to_be_visible(timeout=12000)
+        except AssertionError:
+            print(engine.name, page.locator('#line').inner_text(), faults, flush=True)
+            raise
         expect(page.locator('#A time')).not_to_have_text('00:00.0')
         button('A Loop 4 beats').click()
         expect(button('A Loop 4 beats')).to_have_attribute('aria-pressed', 'true')

@@ -87,6 +87,7 @@ export class Console96 {
     if(delay){this.transfer={at:this.now+delay,id,owner};this.log.push('scheduled-owner',this.transfer);return}
     this.transfer=null
     this.agent.stop(this.now)
+    if(this.commons?.enabled)this.commons.permit(false)
     this.m.decks[id].owner=owner
     this.log.push('owner',{id,owner})
     this.paint()
@@ -102,13 +103,14 @@ export class Console96 {
   }
   action(id,op,v,actor=this.human,automated=false){
     if(!automated)this.authorize(id,op)
-    if(!automated && this.human==='guest' && op==='select')throw Error('Only the host can load crate tracks.')
+    if(this.human==='guest' && !automated && op==='select')throw Error('Only the host can load crate tracks.')
     const m=this.m,d=m.decks[id]
     if(limits[op] && (typeof v!=='number'||!Number.isFinite(v)||v<limits[op][0]||v>limits[op][1])) throw Error('Value outside control range.')
     if(op==='cross')m.fade(v)
     else if(op==='master')m.setMaster(v)
     else if(op==='pad'){
       const s=this.pads[v]
+      if(automated && actor!=='replay' && !this.tracks.get(s?.id)?.approved)throw Error('Pad source is unapproved.')
       if(!s)throw Error('Capture a slice first.')
       m.sample(this.tracks.get(s.id),s.start,s.length,s.rate)
     }
@@ -183,6 +185,7 @@ export class Console96 {
     if(!a.track?.approved || !b.track?.approved)throw Error('Open AgentDeck and approve both tracks for this session.')
     if([a,b].some(d=>d.owner!=='host'))throw Error('Return both decks to the host first.')
     const plan=handover(a,b,dj,this.now,beats)
+    if(this.commons?.enabled)this.commons.permit(false)
     this.agent.grant(dj,[from,to],dj.needs,this.now)
     if(!plan.every(c=>this.agent.submit(c,this.now))){this.agent.stop(this.now,'invalid plan');throw Error('Plan refused.')}
     this.recovery={id:to,low:b.low,filter:b.filter,echo:b.echo,tempo:b.tempo,cross:this.m.cross}

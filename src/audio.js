@@ -89,7 +89,12 @@ export class Mixer {
   async open(){
     if(!globalThis.AudioContext || !globalThis.isSecureContext) throw Error('Use HTTPS or localhost with Web Audio.')
     const c=this.ctx=new AudioContext({latencyHint:'interactive'})
-    await c.resume()
+    let timer
+    try {
+      await Promise.race([c.resume(), new Promise((_, reject)=>{
+        timer=setTimeout(()=>reject(Error('Audio output timed out. Check your output device and try Play again.')),7000)
+      })])
+    } finally {clearTimeout(timer)}
     if(!c.audioWorklet) throw Error('This browser lacks AudioWorklet. Try current Chrome.')
     await c.audioWorklet.addModule(new URL('processor.js',import.meta.url))
     const gain=(value=1)=>new GainNode(c,{gain:value})

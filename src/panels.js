@@ -37,6 +37,7 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
     <div class="row"><label>Venue light intensity <input id="intensity" type="range" min="0" max="1" step=".05" value="${options.intensity}"></label></div>
     <p>Strobes are disabled. Reduced motion stops record rotation and reactive lighting.</p>
     <div class="row">${action('awake',wake?'Release screen lock':navigator.wakeLock?'Keep screen awake':'Wake lock unavailable',disabled(!navigator.wakeLock))}${action('soundcheck','Soundcheck')}</div>
+    ${s.commons.eligible()?'<div class="block">'+check('Allow Infinite Commons controls this session','allowXR',s.commons.enabled)+'<p>Allow the same-origin parent to inspect playback, play, cue, scratch and crossfade. Stop all revokes access.</p></div>':''}
     <div class="block"><h3>BounceTogether · shared device</h3>
     <p>Pass the controls to a guest. The host can reclaim a deck by touching it. Roles are local controls on a trusted device.</p>
     <div class="row">${['host','guest'].map(k=>action('user'+k,k==='host'?'Use host controls':'Use guest controls','aria-pressed="'+(s.human===k)+'"')).join('')}</div>
@@ -98,6 +99,7 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
     const f=e.target,k=f.id
     if(['reduced','mirror','intensity'].includes(k)){options[k]=k==='intensity'?+f.value:f.checked;prefs()}
     if(['fxGuest','padGuest'].includes(k)){host();s[k]=f.checked}
+    if(k==='allowXR'){host();s.commons.permit(f.checked)}
     if(k.startsWith('approve-')){
       host()
       const t=crate.tracks.get(k.slice(8))
@@ -125,7 +127,7 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
     const k=e.target.closest('[data-action]')?.dataset.action
     if(!k)return
     const id=trackId,d=m.decks[id]
-    if(k==='userhost'||k==='userguest'){s.agent.stop(s.now);s.human=k.slice(4);show('settings');paint();return}
+    if(k==='userhost'||k==='userguest'){s.agent.stop(s.now);s.commons.permit(false);s.human=k.slice(4);show('settings');paint();return}
     if(k.startsWith('load')){s.action(id,'select',val('lib'+id));modal.close();rerender();return}
     if(k.startsWith('import')){modal.close();pick(id);return}
     if(k.startsWith('clear')){s.hot(id,+k.at(-1),true);show('track');return}

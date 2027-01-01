@@ -1,0 +1,20 @@
+{
+  "name": "Violet Static",
+  "color": "#bd93ff",
+  "genre": "Garage",
+  "range": [
+    90,
+    155
+  ],
+  "philosophy": "Snap to the new groove on the downbeat.",
+  "strategy": "cut",
+  "fx": "filter",
+  "role": "agent",
+  "needs": [
+    "inspect",
+    "transport",
+    "mix",
+    "effects",
+    "cross"
+  ]
+}
