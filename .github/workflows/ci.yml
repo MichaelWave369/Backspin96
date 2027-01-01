@@ -44,3 +44,16 @@ jobs:
           pactl load-module module-null-sink sink_name=backspin96 rate=48000
           pactl set-default-sink backspin96
           python tests/browser.py
+      - name: Measure post-limiter audio and exercise Crate96 on three engines
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p evidence
+          node scripts/bench.mjs > evidence/transport.json
+          python tests/acceptance.py
+      - name: Preserve synthetic screenshots and raw measurements
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: booth-evidence-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: error

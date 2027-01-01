@@ -14,46 +14,105 @@ export function validateFile(file) {
   if (!file || !file.size || file.size>48*1024**2 || !/\.(mp3|wav|m4a|ogg|aac|opus|flac|webm|aiff?)$/i.test(file.name))
     throw Error('Choose an audio file up to 48 MiB.')
 }
-export class Crate {
-  constructor() {
-    this.tracks = new Map()
-    this.jobs = new Map()
-    this.worker = new Worker(new URL('analyze.js',import.meta.url),{type:'module'})
-    this.worker.onmessage=({data})=>{
-      const job=this.jobs.get(data.id)
-      if (!job) return
-      this.jobs.delete(data.id)
-      if(data.error) { job.reject(Error(data.error)); return }
-      const track = {...job.meta,...data,duration:data.length/data.rate}
-      this.tracks.set(track.id,track)
-      job.resolve(track)
+export const PCM_BUDGET=512*1024**2
+export const pcmBytes=t=>t.length*t.channels.length*4
+export function releaseCandidates(tracks,protect,needed,budget=PCM_BUDGET) {
+  let size=needed
+  const remove=[]
+  for(const t of tracks.values())size+=pcmBytes(t)
+  for(const t of tracks.values()){
+    if(size<=budget && tracks.size-remove.length<64)break
+    if(t.demo||protect.has(t.id))continue
+    size-=pcmBytes(t);remove.push(t.id)
+  }
+  if(size>budget||tracks.size-remove.length>=64)throw Error('Decoded cache full. Release paused decks, pads or the saved take.')
+  return remove
+}
+export function pinnedTracks(s){
+  const ids=new Set()
+  for(const d of Object.values(s.m.decks))if(d.track)ids.add(d.track.id)
+  const pins=items=>{for(const item of items||[])if(item)ids.add(item.id)}
+  pins(s.pads)
+  for(const take of [s.capture,s.take]){
+    if(!take)continue
+    pins(take.initial.pads)
+    for(const d of Object.values(take.initial.decks))if(d.track)ids.add(d.track)
+    for(const move of take.moves){
+      if(move.op==='select')ids.add(move.v)
+      if(move.op==='slice')ids.add(move.v.sample.id)
     }
-    this.worker.onerror=()=>{
-      for(const job of this.jobs.values()) job.reject(Error('Analysis worker unavailable. Reload to retry.'))
+  }
+  return ids
+}
+export class Crate {
+  constructor(){
+    this.tracks=new Map()
+    this.jobs=new Map()
+    this.protect=()=>new Set(this.tracks.keys())
+    this.openWorker()
+  }
+  usedBytes(){return [...this.tracks.values()].reduce((n,t)=>n+pcmBytes(t),0)}
+  openWorker(){
+    const w=this.worker=new Worker(new URL('analyze.js',import.meta.url),{type:'module'})
+    const failed=()=>{
+      if(w!==this.worker)return
+      this.worker=null;w.terminate()
+      for(const job of this.jobs.values())job.reject(Error('Analysis worker failed. Select a file to retry.'))
       this.jobs.clear()
+    }
+    w.onmessageerror=w.onerror=failed
+    w.onmessage=({data})=>{
+      if(w!==this.worker)return
+      if(data.ready){performance.mark('crate-worker-ready');return}
+      const job=this.jobs.get(data.id)
+      if(!job)return
+      this.jobs.delete(data.id)
+      if(data.error){job.reject(Error('Unable to analyze this track.'));return}
+      job.resolve({...job.meta,...data,duration:data.length/data.rate})
     }
   }
   analyze(meta,pcm) {
     return new Promise((resolve,reject)=>{
-      this.jobs.set(meta.id,{resolve,reject,meta})
-      this.worker.postMessage({id:meta.id,rate:meta.rate,demo:meta.demo,pcm},pcm?.map(x=>x.buffer)||[])
+      if(this.jobs.size>=3||this.jobs.has(meta.id))throw Error('Analysis slots full.')
+      if(!this.worker)this.openWorker()
+      const timer=setTimeout(()=>this.worker?.onerror(),30000)
+      this.jobs.set(meta.id,{meta,resolve:t=>{clearTimeout(timer);resolve(t)},reject:e=>{clearTimeout(timer);reject(e)}})
+      try{this.worker.postMessage({id:meta.id,rate:meta.rate,demo:meta.demo,pcm},pcm?.map(x=>x.buffer)||[])}
+      catch(e){clearTimeout(timer);this.jobs.delete(meta.id);reject(e)}
     })
   }
-  demo(id) {
-    return this.analyze({id:'demo-'+id,demo:id,rate:44100,artist:'Backspin Lab',name:id==='A'?'Lab Break':'Warehouse Dub',genre:'Breaks',key:'—',approved:true})
+  async demo(id) {
+    const t=await this.analyze({id:'demo-'+id,demo:id,rate:44100,artist:'Backspin Lab',name:id==='A'?'Lab Break':'Warehouse Dub',genre:'Breaks',key:'—',approved:true})
+    this.tracks.set(t.id,t)
+    performance.mark('demo-ready-'+id)
+    return t
   }
-  async import(file,context) {
+  async import(file,context,{buffer,check=()=>{},localRef=null,cue=0}={}) {
     validateFile(file)
-    if(this.busy) throw Error('Wait for the current import.')
+    if(this.busy)throw Error('Wait for the current import.')
     this.busy=true
-    try {
-      const buffer=await context.decodeAudioData(await file.arrayBuffer())
-      const used = [...this.tracks.values()].reduce((s,t)=>s+t.length*t.channels.length*4,0)
-      if(buffer.duration<.1 || buffer.duration>600 || buffer.numberOfChannels>2 || buffer.length*buffer.numberOfChannels*4 + used > 320*1024**2)
-        throw Error('Use mono/stereo, 0.1–600 seconds. Decoded crate limit 320 MiB.')
-      return await this.analyze({id:crypto.randomUUID(),name:file.name.replace(/\.[^.]+$/,'').slice(0,100),rate:buffer.sampleRate,genre:'',artist:'Local import',key:'',approved:false},
-        Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i).slice()))
-    } finally { this.busy=false }
+    try{
+      check()
+      const bytes=buffer||await file.arrayBuffer()
+      check()
+      if(!bytes.byteLength||bytes.byteLength!==file.size)throw Error('Short read. Reselect the file.')
+      const decoded=await context.decodeAudioData(bytes)
+      check()
+      const amount=decoded.length*decoded.numberOfChannels*4
+      if(!Number.isFinite(decoded.duration)||decoded.duration<.1||decoded.duration>600||
+        ![1,2].includes(decoded.numberOfChannels)||!Number.isSafeInteger(amount)||amount<1||amount>240*1024**2)
+        throw Error('Use mono/stereo, 0.1–600 seconds and at most 240 MiB of decoded audio per track.')
+      if(!Number.isFinite(cue)||cue<0||cue>=decoded.duration)throw Error('Cue is past the end. Correct the cue before loading.')
+      releaseCandidates(this.tracks,this.protect(),amount)
+      const t=await this.analyze({id:crypto.randomUUID(),localRef,name:file.name.replace(/\.[^.]+$/,'').slice(0,100),rate:decoded.sampleRate,genre:'',artist:'Local import',key:'',approved:false},
+        Array.from({length:decoded.numberOfChannels},(_,i)=>decoded.getChannelData(i).slice()))
+      check()
+      // A deck, pad or take may have acquired a reference during analysis.
+      const stale=releaseCandidates(this.tracks,this.protect(),pcmBytes(t))
+      for(const id of stale)this.tracks.delete(id)
+      this.tracks.set(t.id,t)
+      return t
+    } finally {this.busy=false}
   }
 }
 
@@ -142,6 +201,11 @@ export class Mixer {
         d.position=m.position
         d.level=m.peak
         d.reportAt=m.frame/c.sampleRate
+        d.reportPlaying=m.playing
+        if(m.playing && !this.firstFrame){
+          this.firstFrame=true
+          performance.mark('first-playing-report')
+        }
       }
       player.onprocessorerror=()=>{d.playing=false;this.fault?.('Deck '+id+' audio fault. Reload to restore.')}
       if(d.track) this.upload(d)
@@ -149,6 +213,7 @@ export class Mixer {
     }
     this.fade(this.cross)
     this.ready=true
+    performance.mark('graph-ready')
   }
   post(d,op,value,at) {
     this.nodes?.[d.id]?.player?.port?.postMessage({op,value,at,token:d.token})
@@ -171,6 +236,32 @@ export class Mixer {
     this.post(d,'unload')
   }
   smooth(param,value) { param.setTargetAtTime(value,this.time,.009) }
+  // Only the host dispatches a validated, finite built-in transition.
+  // Use actual AudioParam automation instead of racing display callbacks.
+  armParameter(c){
+    const n=this.nodes[c.deck]
+    const arm=(param,value)=>{
+      if(!this.automated)this.automated=new Set()
+      this.automated.add(param)
+      param.setTargetAtTime(value,c.at,.009)
+    }
+    if(c.op==='cross'){
+      const {a,b}=equalPowerGains(c.value)
+      for(const id of decks)arm(this.nodes[id].x.gain,left(id)?a:b)
+    }else if(c.op==='low')arm(n.low.gain,c.value)
+    else if(c.op==='echo')arm(n.send.gain,c.value*.86)
+    else if(c.op==='filter'){
+      const hz=filterFrequencies(c.value)
+      arm(n.hp.frequency,hz.highpassHz);arm(n.lp.frequency,hz.lowpassHz)
+    }else throw Error('Unsupported audio-clock operation.')
+  }
+  clearParameters(){
+    if(!this.automated?.size)return
+    for(const param of this.automated)param.cancelScheduledValues(this.time)
+    this.automated.clear()
+    this.fade(this.cross)
+    for(const id of decks)for(const op of ['low','filter','echo'])this.adjust(id,op,this.decks[id][op])
+  }
   fade(value) {
     this.cross=clamp(value,-1,1)
     const {a,b}=equalPowerGains(this.cross)
@@ -212,6 +303,7 @@ export class Mixer {
     this.post(d,'seek',d.position)
   }
   stop(){
+    this.clearParameters()
     for(const d of Object.values(this.decks)) {
       if(this.ready&&d.track) this.play(d.id,false)
       d.playing=false;d.level=0

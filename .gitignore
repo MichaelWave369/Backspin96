@@ -11,3 +11,10 @@ dist/
 *.log
 .env*
 .DS_Store
+__pycache__/
+evidence/
+*.zip
+*.aac
+*.aif*
+*PRIVATE*CATALOG*.json
+crate96-set-*.json

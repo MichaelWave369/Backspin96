@@ -1,5 +1,5 @@
 import {decks} from './audio.js'
-export const version='2.0.0-rc.2'
+export const version='2.0.0-rc.3'
 export class Ledger {
   constructor() {this.reset()}
   reset(){this.events=[];this.dropped=0;this.start=performance.now();this.date=new Date().toISOString()}
@@ -10,7 +10,8 @@ export class Ledger {
   export(mix,tracks,config){
     return {format:'setledger96/1',version,started:this.date,sampleRate:mix.ctx?.sampleRate??null,
       configuration:config,ownership:Object.fromEntries(decks.map(id=>[id,mix.decks[id].owner])),
-      tracks:[...tracks.values()].map(({id,name,artist,genre,key,bpm,duration,approved,stem})=>({id,name,artist,genre,key,bpm,duration,approved,stem})),
+      tracks:[...tracks.values()].map(({id,name,artist,genre,key,bpm,duration,approved,stem,localRef})=>
+        localRef?{id,name:'Local cut',bpm,duration,approved}:{id,name,artist,genre,key,bpm,duration,approved,stem}),
       dropped:this.dropped,events:this.events}
   }
 }

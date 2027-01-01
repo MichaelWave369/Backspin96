@@ -60,7 +60,7 @@ export function deckMarkup(id){
  return `<div class="deck-top"><b class="badge">${id}</b>
   <button class="meta" data-op="info" data-id="${id}" title="Track details, beat grid and library"><strong>Loading…</strong><small></small></button>
   ${btn('import','Import local audio',icon('folder'),'load icon')}</div>
-  <div class="glass"><div class="lcd"><button data-op="info" data-id="${id}" class="bpm" title="Edit source BPM and beat grid">—</button><span>BPM</span><span class="confidence"></span><time>00:00</time><small class="duration"></small></div>
+  <div class="glass"><div class="lcd"><button data-op="info" data-id="${id}" class="bpm" title="Edit source BPM and beat grid">—</button><span>BPM</span><span class="confidence"></span><time>00:00.0</time><small class="duration"></small></div>
   <div class="wave"><canvas aria-hidden="true"></canvas>${slider(id,'seek','seek through waveform',0,1,0,.0001)}<div class="head"></div></div></div>
   <div class="plinth">
     <div class="jog-zone">
@@ -171,13 +171,14 @@ export function meters(mix,animate){
   const measured=d.position+':'+d.level+':'+d.gain+':'+animate+':'+d.token
   const amount=d.position/d.track.length
   const seek=el.querySelector('[data-param=seek]')
-  if(seek!==document.activeElement||!seek.matches(':active'))seek.value=amount
+  if((seek!==document.activeElement||!seek.matches(':active'))&&Math.abs(Number(seek.value)-amount)>=.00005)seek.value=amount
   if(el.dataset.measured===measured) continue
   el.dataset.measured=measured
   const s=d.position/d.track.rate
-  el.querySelector('time').textContent=clock(s)+'.'+Math.floor(10*(s%1))
+  const time=el.querySelector('time'),v=clock(s)+'.'+Math.floor(10*(s%1))
+  if(time.textContent!==v)time.textContent=v
   el.querySelector('.head').style.left=100*amount+'%'
-  if(animate)el.querySelector('.vinyl-label').style.transform='rotate('+(s*200)+'deg)'
+  el.querySelector('.vinyl-label').style.transform=animate?'rotate('+(s*200)+'deg)':'none'
   const level=d.level*d.gain*d.gain
   $('.meter.'+(left(id)?'left':'right')+' div').style.height=clamp((1+20*Math.log10(level||.00001)/42)*90,0,100)+'%'
  }
