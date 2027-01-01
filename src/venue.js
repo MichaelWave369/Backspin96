@@ -82,6 +82,11 @@ export function warehouse(){
  }
  disc(0,4.6,-15,0,2.75,[.025,.02,.044],true)
  for(let j=0;j<5;j++)disc(0,4.6,-14.95,1.8+j*.19,1.85+j*.19,j%2?amber:violet,true,.7)
+ // Angled light strips along the warehouse trusses, baked into the static mesh.
+ for(const x of [-8,-5,5,8])for(let z=-12;z<5;z+=4){
+    const corner=x*.68, c=x<0?lime:violet
+    quad([x,7.3,z],[x+.18,7.3,z],[corner+.18,6.55,z-1.9],[corner,6.55,z-1.9],c,.4)
+ }
  // Lightning print on the rear wall.
  quad([.1,6.1,-14.9],[-1.05,4.4,-14.9],[.23,4.4,-14.9],[.53,5.02,-14.9],lime,.3)
  quad([-.23,4.75,-14.9],[1,4.75,-14.9],[-.62,3,-14.9],[-.26,4.3,-14.9],lime,.3)
@@ -138,6 +143,11 @@ export function venueMesh(id){
     for(const side of [-1,1])box(11*side,0,-6,.25,8,27,slate)
  }
  if(id==='reactor'){
+    // An instrument dial around the reactor, with four major divisions.
+    for(let i=0;i<32;i++){
+      const t=i*Math.PI/16
+      box(2.72*Math.cos(t),4.8+2.72*Math.sin(t),-15.25,.085,i%8?.1:.22,.06,i%8?teal:amber,.26)
+    }
     // Deep projecting ribs and containment motifs.
     for(let z=-17;z<=7;z+=4){
       box(0,6.8,z,22,.65,.5,steel)
@@ -151,9 +161,13 @@ export function venueMesh(id){
     for(let k=0;k<4;k++)disc(0,4.8,-15.4,1.3+k*.34,1.39+k*.34,k%2?lime:teal,true,.55)
     box(0,6.9,-12,14,.13,.18,teal,.25)
  }else if(id==='rooftop'){
+    // Distant aviation lights and a static crescent above the city.
+    disc(7.2,9,-28,0,1.15,pink,true,.1)
+    disc(6.93,9.2,-27.95,0,1.06,slate,true)
     for(let i=0;i<13;i++){
       const x=-26+i*4.3,h=3+(i*7%11)*.55,z=-22-(i%3)*2.1
       box(x,-3,z,3.4,h+3,3.2,slate)
+      box(x,h,z,.12,.38,.12,steel);box(x,h+.38,z,.18,.08,.18,pink,.1)
       for(let r=0;r<Math.floor(h/.7)+3;r++)for(let col=-1;col<=1;col++){
         if((i+r+col)%3)box(x+col*.73,-2.5+r*.67,z+1.63,.28,.15,.02,(i%2?pink:teal),.12)
       }
@@ -172,11 +186,20 @@ export function venueMesh(id){
       const t=i*Math.PI/6,x=9.4*Math.cos(t),z=-6+9.4*Math.sin(t)
       box(x,0,z,.62,6.7,.62,steel)
       box(x,1.1,z,.75,.09,.75,gold,.20)
+      for(let j=0;j<3;j++){
+        box(x,4.5+j*.3,z,.65,.07,.65,j===1?violet:gold,.27)
+      }
+      disc(x,6.05,z,.56,.72,gold,false,.19)
       box(x,6.1,z,.85,.45,.85,steel)
     }
     for(let r=2;r<=8;r+=2)disc(0,6.7,-6,r,r+.11,r%4?gold:violet,false,.25)
     for(let i=0;i<5;i++)disc(0,4.8,-15.8,.85+i*.30,.93+i*.30,i%2?gold:violet,true,.30)
  }else{
+    // Two strings of bunting over the outside floor.
+    for(const z of [-11,-5])for(let i=-10;i<10;i++){
+      const y=5.6+i*i*.017,h=5.6+(i+1)*(i+1)*.017
+      quad([i,y,z],[i+1,h,z],[i+.54,y-.6,z],[i+.46,y-.6,z],i%2?teal:amber,.14)
+    }
     box(0,0,-16.2,20,.48,5,steel)
     for(const side of [-1,1]){
       const c=pair[side<0?0:1]
@@ -269,13 +292,13 @@ function build(gl){
    dispose(){gl.deleteBuffer(fixed);gl.deleteBuffer(variable);gl.deleteProgram(prog)}
  }
 }
-export function createVenue(root,{m,s,options,enable,guard,notice}){
+export function createVenue(root,{m,s,options,enable,guard,notice,initial='warehouse',monitor='North'}){
  root.innerHTML=`<div class="title venue-title"><div><span class="venue-kicker">SPATIAL96 / LOCAL STAGE</span><h2 id="venueTitle">Warehouse '96</h2></div><span class="tag">SIMULATED CROWD &middot; LOCAL</span></div>
  <div class="row venue-selector"><label for="venuePreset">Venue environment</label><select id="venuePreset">${VENUES.map(v=>`<option value="${v.id}">${v.name}</option>`).join('')}</select><p id="venueDescription">${VENUES[0].description}</p></div>
  <canvas id="warehouse" tabindex="0" aria-label="Warehouse '96. Drag to look, use arrows to move."></canvas>
  <div class="row"><button id="recenter">Booth view</button><button id="stepIn">Forward</button><button id="stepOut">Back</button>
  <button id="seated" aria-pressed="false">Seated</button><button id="vr" disabled>Checking VR</button><output id="energy"></output></div>
- <p id="roomInfo">Drag to look. Use arrow keys inside the scene to move. In VR, select on the left or right controller toggles A or B. Squeeze cuts to that side. Use your headset to exit.</p>`
+ <p id="roomInfo">Drag to look. Use arrow keys inside the scene to move. In VR, select on the left or right controller toggles the deck on that side, including left-handed layout. Squeeze cuts to that side. Use your headset to exit.</p>`
  const get=k=>root.querySelector('#'+k)
  const canvas=get('warehouse'),btn=get('vr'),select=get('venuePreset')
  let gl=canvas.getContext('webgl',{antialias:true,alpha:false})
@@ -284,7 +307,7 @@ export function createVenue(root,{m,s,options,enable,guard,notice}){
   canvas.hidden=true;select.disabled=true;root.querySelector('#recenter').closest('.row').hidden=true
   return {dispose(){}}
  }
- let session=null,ref=null,entering=false,dead=false,frameId=0,x=0,z=.42,yaw=0,pitch=.18,seat=false,then=0,drag,fx=0
+ let session=null,opening=null,ref=null,entering=false,dead=false,frameId=0,x=0,z=.42,yaw=0,pitch=.18,seat=false,then=0,drag,fx=0
  let scene
  try{scene=build(gl)}catch(e){
    canvas.hidden=true;select.disabled=true;btn.disabled=true;get('recenter').closest('.row').hidden=true
@@ -301,6 +324,9 @@ export function createVenue(root,{m,s,options,enable,guard,notice}){
    get('venueDescription').textContent=preset.description
    canvas.setAttribute('aria-label',preset.name+'. Drag to look, use arrows to move.')
  })
+
+ root.querySelector('.venue-kicker').textContent='SPATIAL96 / '+monitor.toUpperCase()+' MONITOR'
+ if(VENUES.some(v=>v.id===initial)&&initial!==select.value){select.value=initial;select.onchange()}
 
  function step(n){z=clamp(z-n*Math.cos(yaw),-12,6);x=clamp(x+n*Math.sin(yaw),-9,9)}
  get('recenter').onclick=reset;get('stepIn').onclick=()=>step(.7);get('stepOut').onclick=()=>step(-.7)
@@ -368,33 +394,37 @@ export function createVenue(root,{m,s,options,enable,guard,notice}){
      audio.catch(()=>{})
      current=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']})
      if(dead){await current.end();return}
-     current.addEventListener('end',()=>{ended=true;session=null;if(!dead){btn.textContent='Enter VR';select.disabled=false;btn.disabled=false;reset()}})
-     await audio;await gl.makeXRCompatible()
+     opening=current
+     current.addEventListener('end',()=>{ended=true;session=opening=null;if(!dead){btn.textContent='Enter VR';select.disabled=false;btn.disabled=false;reset()}})
+     await audio
+     if(dead||ended)return
+     await gl.makeXRCompatible()
+     if(dead||ended)return
      ref=await current.requestReferenceSpace('local-floor').catch(async()=>{
        const local=await current.requestReferenceSpace('local')
        return local.getOffsetReferenceSpace(new XRRigidTransform({y:seat?-1.27:-1.68}))
      })
      if(dead||ended){if(!ended)await current.end();return}
      current.updateRenderState({baseLayer:new XRWebGLLayer(current,gl,{framebufferScaleFactor:.85})})
-     session=current
+     session=current;opening=null
      for(const type of ['select','squeeze'])current.addEventListener(type,guard(e=>{
        if(dead||session!==current)return
        const hand=e.inputSource.handedness
        if(hand!=='left'&&hand!=='right')return
-       const id=hand==='left'?'A':'B'
+       const id=(hand==='left')!==options.mirror?'A':'B'
        if(type==='select')s.action(id,'play',!m.decks[id].playing)
        else s.action('Mix','cross',id==='A'?-1:1)
      }))
      btn.textContent='Exit VR'
      current.requestAnimationFrame(xrFrame)
    }catch(e){if(current)await current.end().catch(()=>{});notice('VR setup failed. Desktop controls remain active.');throw e}
-   finally{entering=false;if(!dead){btn.disabled=false;select.disabled=!!session}}
+   finally{entering=false;opening=null;if(!dead){btn.disabled=false;select.disabled=!!session}}
  })
  canvas.addEventListener('webglcontextlost',()=>{
-   dead=true;cancelAnimationFrame(frameId);session?.end().catch(()=>{})
+   dead=true;cancelAnimationFrame(frameId);(session||opening)?.end().catch(()=>{})
    canvas.hidden=true;select.disabled=true;btn.disabled=true
    get('roomInfo').textContent='WebGL context lost. Reopen Venue to retry; the desktop mixer remains active.'
  })
 
- return {dispose(){dead=true;cancelAnimationFrame(frameId);session?.end().catch(()=>{});scene.dispose()}}
+ return {dispose(){dead=true;cancelAnimationFrame(frameId);(session||opening)?.end().catch(()=>{});scene.dispose()}}
 }

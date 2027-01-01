@@ -2,7 +2,8 @@ import {$,$$,esc,icon,clock,slider} from './view.js'
 import {decks,other} from './audio.js'
 import {Battle, Festival, version} from './session.js'
 import {appendIdentity,portableIdentity,parsePortableIdentity,turnSelection,genreMatches} from './foundry.js'
-import {createVenue} from './venue.js'
+import {createVenue,VENUES} from './venue.js'
+import {TransitionReview} from './transition-review.js'
 const checked=v=>v?'checked':''
 const selected=v=>v?'selected':''
 const disabled=v=>v?'disabled':''
@@ -18,6 +19,15 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
   let view='booth',trackId='A',wake=null,room=null,festival=new Festival(),team=['Host','Guest']
   let sides=[],round=-1,kind='Human vs agent',startTime=0,watch='North',access='Private',moderated=false
   let source='A',beats=1,panelMsg='',previousTick=0
+  const review=new TransitionReview(s)
+  const stageRoom={North:'warehouse',South:'rooftop'}
+  let stage='North'
+  function clearProposal(){
+    review.clear()
+    const grant=$('[data-action=grant]')
+    if(grant){grant.disabled=true;$('#proposal').textContent=''}
+  }
+  modal.addEventListener('close',clearProposal)
   const activeTrack=id=>m.decks[id].track
   const host=()=>{if(s.human!=='host')throw Error('Switch back to the host in Settings.')}
   const crateMenu=(id)=>`<select aria-label="Track for deck ${id}" id="lib${id}">${[...crate.tracks.values()].map(t=>`<option value="${t.id}" ${selected(activeTrack(id)?.id===t.id)}>${esc(t.name)}</option>`).join('')}</select>${action('load'+id,'Load '+id,disabled(!crate.tracks.size))}`
@@ -50,6 +60,10 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
   }
   function agents(){
     return `<p>Mix to A or B grants a scripted DJ one transition on those decks. Adjust a deck to interrupt, or use Take over. No network or model provider is connected.</p>
+    <div class="block"><h3>Review a handoff · ${esc(s.dj.name)}</h3>
+    <p>Local profiles are fictional or user-defined. No attendance or live connection is implied.</p>
+    <div class="row">${action('proposeB','Propose A → B')}${action('proposeA','Propose B → A')}</div>
+    <p id="proposal" role="status"></p>${action('grant','Host · run once','class="primary" disabled')}</div>
     ${s.djs.map((d,i)=>`<div class="block"><div class="title"><h3 style="color:${d.color}">${esc(d.name)} · ${d.role==='agent'?'Scripted DJ profile':'Human profile'}</h3><div class="row">${d.role==='agent'?action('dj'+i,s.dj===d?'Selected':'Select','aria-pressed="'+(s.dj===d)+'"'):''}${action('exportDJ'+i,'Export')}</div></div><p>${esc(d.genre)} · ${d.range.join('–')} BPM · ${d.strategy} · ${d.fx}<br>${esc(d.philosophy)}</p></div>`).join('')}
     <h3>Approved crate</h3><p>Opt in per track. Withdrawing permission cancels any current plan.</p>
     ${[...crate.tracks.values()].map(t=>`<div class="row">${check(esc(t.name),'approve-'+t.id,t.approved)}</div>`).join('')}
@@ -76,7 +90,7 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
   const keys=`<div class="block"><p><kbd>A</kbd> / <kbd>K</kbd> &nbsp; Play or pause A / B</p><p><kbd>S</kbd> / <kbd>L</kbd> &nbsp; Cue to start A / B</p><p><kbd>Space</kbd> &nbsp; Start both or stop from the page background</p><p><kbd>1–4</kbd> / <kbd>5–8</kbd> &nbsp; Set or trigger hot cues. Shift clears.</p><p><kbd>[</kbd> / <kbd>\\</kbd> / <kbd>]</kbd> &nbsp; Cut A, center or B</p><p><kbd>X</kbd> &nbsp; Take over &nbsp; <kbd>Esc</kbd> &nbsp; Stop all and dismiss an open dialog</p></div>
     <p>Drag a spinning record to scratch, or cue a paused record by dragging. Drag knobs vertically. Use arrow keys on sliders or double-click to reset. Click a track title to edit its BPM or move the beat grid.</p>`
   function show(type,id=trackId){
-    trackId=id
+    clearProposal();trackId=id
     const labels={settings:'Settings',agent:'AgentDeck',ledger:'SetLedger',track:'Deck '+id+' · crate and grid',keys:'Keyboard and controls',foundry:'DJ Foundry',compare:'Compare exported sets'}
     $('#modal h2').textContent=labels[type]
     body.innerHTML={settings,agent:agents,ledger,track:()=>info(id),keys:()=>keys,foundry,compare:()=>'<p>Select two Backspin96 v2 ledger JSON files (up to 8 MiB each). Only aggregate counts are compared.</p><input aria-label="Two set ledgers" type="file" multiple accept=".json" id="compareFiles"><div id="comparison"></div>'}[type]()
@@ -100,7 +114,7 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
     if(['fxGuest','padGuest'].includes(k)){host();s[k]=f.checked}
     if(k==='allowXR'){host();s.commons.permit(f.checked)}
     if(k.startsWith('approve-')){
-      host()
+      host();clearProposal()
       const t=crate.tracks.get(k.slice(8))
       t.approved=f.checked
       if(!t.approved)s.agent.stop(s.now,'revoked')
@@ -128,6 +142,17 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
     const k=e.target.closest('[data-action]')?.dataset.action
     if(!k)return
     const id=trackId,d=m.decks[id]
+    if(k==='proposeA'||k==='proposeB'){
+      clearProposal()
+      $('#proposal').textContent=review.propose(k.at(-1))
+      $('[data-action=grant]').disabled=false
+      return
+    }
+    if(k==='grant'){
+      host()
+      $('[data-action=grant]').disabled=true
+      await review.commit(enable);modal.close();return
+    }
     if(k==='userhost'||k==='userguest'){s.agent.stop(s.now);s.commons.permit(false);s.human=k.slice(4);show('settings');paint();return}
     if(k.startsWith('load')){s.action(id,'select',val('lib'+id));modal.close();rerender();return}
     if(k.startsWith('import')){modal.close();pick(id);return}
@@ -223,13 +248,14 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
 
   const lineup=()=>festival.slots.map(x=>`<div class="slot"><b>${esc(x.stage)} · ${esc(x.name)}</b> <span class="tag">${x.role==='agent'?'Scripted profile':'Human'}</span> &nbsp; ${x.genre?esc(x.genre)+' &nbsp; ':''} ${clock(x.at)} – ${clock(x.end)}</div>`).join('')
   function rave(){
-    return `<div class="title"><h2>RaveGrid · Warehouse ’96</h2><span class="tag">LOCAL SIMULATION</span></div>
+    return `<div class="title"><h2>RaveGrid · ${esc(watch)} monitor</h2><span class="tag">LOCAL SIMULATION</span></div>
       <p>Two stages share a clock. Only the monitored stage drives the booth. Room visibility is a simulation. No broadcast or remote guests.</p>
-      ${s.live?'':`<div class="row"><label>Stage <select id="stage">${choices(['North','South'])}</select></label>
+      ${s.live?'':`<div class="row"><label>Stage <select id="stage">${choices(['North','South'],stage)}</select></label>
       <label>Performer <select id="guestDJ">${choices(['Local host','Local guest',...s.djs.map(d=>d.name)])}</select></label>
       <label>Seconds <input type="number" min="10" max="7200" id="length" value="60"></label>${field('Genre (optional)','slotGenre','',80)}${action('append','Add set')}${action('remove','Undo last',disabled(!festival.slots.length))}${action('foundry','DJ Foundry')}</div>`}
       <div class="pair">${lineup()}</div>
       <div class="row"><label>Monitor <select id="monitor" ${disabled(s.live)}>${choices(['North','South'],watch)}</select></label>
+      <label>Venue on entry <select id="stageRoom" ${disabled(s.live)}>${VENUES.map(v=>`<option value="${v.id}" ${selected(v.id===stageRoom[watch])}>${esc(v.name)}</option>`).join('')}</select></label>
       <label>Room <select id="access" ${disabled(s.live)}>${choices(['Private','Public'],access)}</select></label>
       ${s.live?action('eventStop','End event'):`<label>Starts in (s) <input id="wait" type="number" min="0" max="3600" value="0"></label>${action('eventStart','Start event','class="primary" '+disabled(!festival.slots.length))}`}
       ${action('clap','Cheer · '+(s.cheers||0),disabled(moderated||!s.live))}${action('moderate',moderated?'Allow cheers':'Mute cheers')}</div><output id="lineupStatus"></output>
@@ -242,7 +268,7 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
     if(panel.hidden){panel.innerHTML='';return}
     if(view==='room'){
       panel.innerHTML='<div id="venue"></div>'
-      room=createVenue($('#venue'),{m,s,options,enable,guard,notice})
+      room=createVenue($('#venue'),{m,s,options,enable,guard,notice,initial:stageRoom[watch],monitor:watch})
     }else panel.innerHTML={lab,battle,rave}[view]()+'<div class="panelMsg" role="status"></div>'
     previousTick=0
   }
@@ -259,6 +285,8 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
     s.run(to,dj,4,true)
   }
   function cancel(){
+    clearProposal()
+    if(view==='room')open('booth')
     if(s.battleActive){const status=s.battle.finish('interrupted',s.now);s.log.push('battle-cancelled',{status,results:s.battle.results()})}
     if(s.live)s.log.push('event-end',{time:s.now})
     s.live=s.battleActive=false;round=-1
@@ -277,7 +305,12 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
     const f=e.target
     if(f.id==='sampleSource')source=f.value
     if(f.id==='beatCount')beats=+f.value
-    if(f.id==='monitor'){host();watch=f.value}
+    if(f.id==='stage'){host();stage=f.value}
+    if(f.id==='monitor'&&!s.live){
+      host();watch=f.value;$('#stageRoom').value=stageRoom[watch]
+      panel.querySelector('h2').textContent='RaveGrid · '+watch+' monitor'
+    }
+    if(f.id==='stageRoom'&&!s.live&&VENUES.some(v=>v.id===f.value)){host();stageRoom[watch]=f.value}
     if(f.id==='access'){host();access=f.value}
   })
   panel.oninput=guard(e=>{
@@ -340,17 +373,21 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
       if(k==='remove'){host();festival.slots.pop()}
       if(k==='eventStart'){
         readyForGuests()
-        if(festival.slots.some(x=>x.role==='agent'))checkAgents()
+        if(!festival.slots.some(x=>x.stage===watch))throw Error('Add a performer to the monitored stage first.')
+        if(festival.slots.some(x=>x.stage===watch&&x.role==='agent'))checkAgents()
         const wait=+val('wait')
         if(wait<0||wait>3600||!Number.isFinite(wait))throw Error('Delay must be 0–3600 seconds.')
+        const schedule=JSON.stringify([watch,stageRoom,access,festival.slots])
         await enable()
+        if(view!=='rave'||JSON.stringify([watch,stageRoom,access,festival.slots])!==schedule)throw Error('Lineup changed. Review and start again.')
         readyForGuests()
-        if(festival.slots.some(x=>x.role==='agent'))checkAgents()
+        if(!festival.slots.some(x=>x.stage===watch))throw Error('Add a performer to the monitored stage first.')
+        if(festival.slots.some(x=>x.stage===watch&&x.role==='agent'))checkAgents()
         if(!festival.slots.length)throw Error('Add a set before starting the lineup.')
         festival.reset();startTime=s.now+wait;s.live=true;s.cheers=0
-        s.log.push('event-start',{startTime,watch,access,slots:structuredClone(festival.slots)})
+        s.log.push('event-start',{startTime,watch,access,venues:{...stageRoom},slots:structuredClone(festival.slots)})
       }
-      if(k==='eventStop'){host();s.agent.stop(s.now);cancel()}
+      if(k==='eventStop'){host();s.stop();cancel();notice('Event ended and all decks stopped.')}
       if(k==='moderate'){host();moderated=!moderated;s.log.push('moderation',{moderated})}
       if(k==='clap'&&!moderated&&s.live){s.cheers++;s.log.push('cheer',{time:s.now})}
       rerender();paint()
@@ -388,7 +425,11 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
         if(next?.role==='agent') {try{perform(s.djs.find(d=>d.name===next.name),m.cross>.05?1:0)}catch(e){s.log.push('slot-held',{stage,reason:e.message,time:s.now});notice(e.message)}}
         else notice(stage+' · '+(next?.name||'Stage closed'))
       }
-      if(view==='rave') $('#lineupStatus').textContent=t<0?'Starts in '+clock(Math.ceil(-t)):['North','South'].map(stage=>stage+' · '+(festival.current.get(stage)?.name||'Off air')).join('   /   ')+' · '+clock(t)
+      if(view==='rave'){
+        const slot=festival.current.get(watch), next=festival.slots.find(x=>x.stage===watch&&x.at>t)
+        $('#lineupStatus').textContent=watch+' · '+(slot?slot.name+' · '+clock(Math.ceil(slot.end-t))+' left':'Off air')+
+          (next?' · Next '+next.name+' in '+clock(Math.ceil(next.at-t)):' · End of lineup')
+      }
       if(t>=Math.max(...festival.slots.map(x=>x.end))){s.agent.stop(s.now,'event end');cancel();notice('Lineup complete. Playback stays under your control.')}
     }
   }

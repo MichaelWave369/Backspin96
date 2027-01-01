@@ -1,5 +1,5 @@
 import {decks} from './audio.js'
-export const version='2.0.0-rc.2'
+export const version='2.0.0-rc.3'
 export class Ledger {
   constructor() {this.reset()}
   reset(){this.events=[];this.dropped=0;this.start=performance.now();this.date=new Date().toISOString()}

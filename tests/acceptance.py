@@ -40,6 +40,15 @@ def check(engine, url):
         page.goto(url)
         at = page.locator
         click = lambda selector: at(selector).click()
+        def observe(predicate,arg=None):
+            # Playwright wait_for_function uses in-page eval, forbidden by the
+            # production CSP. Poll read-only expressions from the test driver.
+            limit=time.monotonic()+8.5
+            while time.monotonic()<limit:
+                if page.evaluate(predicate,arg):
+                    return
+                page.wait_for_timeout(35)
+            raise AssertionError((predicate, page.evaluate('reports'), at('#line').inner_text(), errors))
         def take(name):
             if engine.name == 'chromium':
                 page.screenshot(path=OUT/(name+'.png'))
@@ -48,16 +57,16 @@ def check(engine, url):
                 click(button)
             picker.value.set_files(files)
         def signal(label, active):
-            page.wait_for_function('active => window.output && (active ? measure().rms > .001 : measure().peak < .00001)', arg=active)
+            observe('active => window.output && (active ? measure().rms > .001 : measure().peak < .00001)', arg=active)
             snap = data[label] = page.evaluate('measure()')
             assert snap['peak'] <= 1 and (snap['rms'] > .001 if active else snap['peak'] < .00001)
             print(engine.name, label, {k:snap[k] for k in ('seconds','rate','rms','peak')}, flush=True)
             (OUT/(engine.name+'-signals.json')).write_text(json.dumps(data))
             return snap
         def quiet(label):
-            page.wait_for_function('reports.length===4 && reports.every(d=>d.playing===false)')
+            observe('reports.length===4 && reports.every(d=>d.playing===false)')
             earlier = signal(label, False)
-            page.wait_for_function('frame => reports.every(r=>r.frame>frame+output.context.sampleRate*.8)',
+            observe('frame => reports.every(r=>r.frame>frame+output.context.sampleRate*.8)',
                                    arg=max(r['frame'] for r in earlier['reports']))
             later = signal(label+'-later', False)
             assert [r['position'] for r in earlier['reports']] == [r['position'] for r in later['reports']]
@@ -73,7 +82,7 @@ def check(engine, url):
           }
         }""")
         click('#A .play')
-        page.wait_for_function('!!window.resumeModule')
+        observe('!!window.resumeModule')
         click('#override')
         page.evaluate('resumeModule()')
         quiet('activation-cancel')
@@ -87,13 +96,19 @@ def check(engine, url):
         page.keyboard.press('Escape')
         page.keyboard.up('Space')
         quiet('held-cancel')
+        click('button[data-dialog=agent]')
+        click('[data-action=proposeB]')
+        expect(at('#proposal')).to_contain_text('local scripted')
+        expect(at('[data-action=grant]')).to_be_enabled()
+        assert not any(page.evaluate('reports.map(d=>d.playing)'))
+        click('#close')
         click('#A .play')
-        page.wait_for_function('reports[0].playing && reports[0].peak>.01')
+        observe('reports[0].playing && reports[0].peak>.01')
         signal('outgoing', True)
         click('#handoff')
         expect(at('#line')).to_contain_text('Handoff complete', timeout=8500)
         expect(at('input[data-param=cross]')).to_have_value('1')
-        page.wait_for_function('reports[1].playing && reports[1].peak>.01')
+        observe('reports[1].playing && reports[1].peak>.01')
         signal('incoming', True)
         take('booth')
         click('#override')
@@ -101,7 +116,7 @@ def check(engine, url):
         page.keyboard.press('\\')
         click('#crateButton')
         # Explicitly exercise a denied native picker even where it is absent.
-        page.evaluate("""window.showDirectoryPicker=async()=>{throw new DOMException('No','NotAllowedError')}""")
+        page.evaluate("""() => {window.showDirectoryPicker=async()=>{throw new DOMException('No','NotAllowedError')}}""")
         click('#chooseFolder')
         expect(at('#crateMsg')).to_contain_text('denied')
         pulse=fixture()
@@ -132,6 +147,15 @@ def check(engine, url):
         click('[data-do=down]')
         click('#checkpoint')
         take('planner')
+        # Simulate the user cancelling the browser's save. Nothing may be
+        # consumed by the request. The host must still be able to export.
+        page.evaluate("""() => {window.oldClick=HTMLAnchorElement.prototype.click
+          HTMLAnchorElement.prototype.click=function(){window.cancelledDownload=!!this.download}
+        }""")
+        click('#writeSet')
+        assert page.evaluate('window.cancelledDownload')
+        page.evaluate('() => {HTMLAnchorElement.prototype.click=window.oldClick}')
+        expect(at('.record-line')).to_have_count(4)
         with page.expect_download() as saved:
             click('#writeSet')
         raw=Path(saved.value.path()).read_text()
@@ -150,11 +174,11 @@ def check(engine, url):
         expect(at('#A strong')).to_have_text('Signal 001')
         expect(at('#B strong')).to_have_text('Signal 002')
         expect(at('#A .play')).to_contain_text('Play')
-        page.wait_for_function('reports.every(d=>d.token>=1 && !d.playing)')
+        observe('reports.every(d=>d.token>=1 && !d.playing)')
         click('#handoff')
         expect(at('#line')).to_contain_text('approve')
         click('#A .play')
-        page.wait_for_function('reports[0].playing && reports[0].peak>.01')
+        observe('reports[0].playing && reports[0].peak>.01')
         signal('local-audio',True)
         page.keyboard.press('Escape')
         quiet('escape')

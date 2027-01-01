@@ -193,3 +193,69 @@ test('scripted or scheduled auto-start never plays or reclaims decks before full
  s.run('B',DJs[0],4,true)
  assert.equal(mix.decks.A.playing,true);assert.ok(agent.active)
 })
+
+import {TransitionReview} from '../src/transition-review.js'
+test('script preview has no side effects and a host grant is single use',async()=>{
+ const {s,mix,agent}=booth()
+ mix.ready=true;mix.ctx={currentTime:0,sampleRate:48000}
+ const review=new TransitionReview(s)
+ assert.match(review.propose('B'),/A 96.0 BPM → B 96.0 BPM/)
+ assert.equal(agent.active,null);assert.equal(mix.decks.A.playing,false)
+ await review.commit(async()=>{})
+ assert.equal(agent.active.name,s.dj.name);assert.equal(mix.decks.A.playing,true)
+ await assert.rejects(review.commit(async()=>{}))
+})
+test('changed scope, tempo, consent, time, pending cancellation and guest state void a review',async()=>{
+ for(const change of ['guest','replace','revoked','tempo','clock','closed','lineup','owner','profile']){
+   const {s,mix,tracks,agent}=booth()
+   let time=0
+   const review=new TransitionReview(s,()=>time)
+   review.propose('A')
+   await assert.rejects(review.commit(async()=>{
+     if(change==='guest')s.human='guest'
+     if(change==='replace')mix.load('B',tracks.get('b'))
+     if(change==='revoked')tracks.get('a').approved=false
+     if(change==='tempo')mix.decks.B.tempo=1
+     if(change==='clock')time=30000
+     if(change==='closed')review.clear()
+     if(change==='lineup')s.live=true
+     if(change==='owner')mix.decks.D.owner='guest'
+     if(change==='profile')s.dj=s.djs[1]
+   }))
+   assert.equal(agent.active,null);assert.equal(review.pending,null)
+ }
+})
+function audioClock(){
+ const {s,mix,agent,tracks}=booth(),scheduled=[],cancelled=[],messages=[]
+ const param=()=>({setTargetAtTime:(v,t)=>scheduled.push({v,t}),cancelScheduledValues:t=>cancelled.push(t)})
+ const gain=()=>({gain:param()})
+ mix.ready=true;mix.ctx={currentTime:1,sampleRate:48000}
+ mix.nodes=Object.fromEntries([...'ABCD'].map(id=>[id,{low:gain(),x:gain(),send:gain(),hp:{frequency:param()},lp:{frequency:param()}}]))
+ mix.post=(d,op,value,at)=>messages.push({op,value,at})
+ s.run('B',s.dj,8,true)
+ return {s,mix,agent,tracks,scheduled,cancelled,messages}
+}
+test('an actual transition dispatches one frame start and finite native ramps before their deadlines',()=>{
+ const {mix,agent,messages,scheduled,cancelled}=audioClock()
+ assert.equal(messages.filter(m=>m.op==='play'&&m.at>48000).length,1)
+ assert.equal(scheduled.filter(e=>e.t>1).length,130)
+ assert.ok(scheduled.every(e=>Number.isFinite(e.v)&&e.t<=7))
+ mix.ctx.currentTime=8;agent.tick(8)
+ assert.equal(agent.active,null)
+ assert.equal(mix.cross,1)
+ assert.equal(mix.decks.B.playing,true)
+ assert.ok(cancelled.length>=6)
+ assert.equal(messages.filter(m=>m.op==='play'&&m.at).length,1)
+})
+test('revoked consent and a human crossfade cancel staged automation before entry',()=>{
+ for(const revoke of [true,false]){
+   const {s,mix,agent,tracks,cancelled,messages}=audioClock()
+   if(revoke){tracks.get('b').approved=false;agent.tick(2)}
+   else s.action('Mix','cross',.3)
+   assert.equal(agent.active,null)
+   assert.equal(mix.decks.B.playing,false)
+   assert.ok(cancelled.length>=6)
+   assert.ok(messages.some(m=>m.op==='abort'))
+   if(!revoke)assert.equal(mix.cross,.3)
+ }
+})
