@@ -113,12 +113,18 @@ test('JSON event log is bounded',()=>{
  for(let i=0;i<16001;i++)log.push('command',{i})
  assert.equal(log.dropped,1000);assert.equal(log.events.length,15001)
 })
-test('battle timing, objective overs and distinct local votes',()=>{
+test('battle timing, observed overs and distinct local votes',()=>{
  const b=new Battle({names:['a','b'],seconds:10,now:5,hits:0,technical:true})
- b.observe(5.1,0,50);b.observe(15,2,-70)
+ for(let t=5.25;t<15;t+=.25)b.observe(t,0,50)
+ b.observe(15,0)
+ for(let t=15.25;t<25;t+=.25)b.observe(t,2,-70)
+ b.observe(25,2)
  assert.equal(b.side(25),2)
+ assert.equal(b.vote('Guest',1),false)
+ b.finish('complete',25)
  assert.equal(b.vote('Guest',1),true);assert.equal(b.vote(' guest ',0),false)
- assert.deepEqual(b.results().map(r=>[r.tech,r.votes,r.score]),[[2,0,2],[0,1,1]])
+ assert.deepEqual(b.results().map(r=>[r.tech,r.votes,r.over]),[[2,0,0],[0,1,2]])
+ assert.ok(b.results().every(r=>!Object.hasOwn(r,'score')))
 })
 test('genre enforcement blocks a different crate entry',()=>{
  const {mix,s}=booth()

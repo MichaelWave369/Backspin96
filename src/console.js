@@ -1,11 +1,12 @@
 import {decks,beatLength,effective,other,loopAt,clamp} from './audio.js'
-import {DJs,AgentDeck,handover,limits,nextBeat} from './agent.js'
+import {AgentDeck,handover,limits,nextBeat} from './agent.js'
 import {Ledger} from './session.js'
+import {roster} from './foundry.js'
 export class Console96 {
   constructor(mix,tracks,notice,paint) {
     this.m=mix;this.tracks=tracks;this.notice=notice;this.paint=paint
     this.log=new Ledger()
-    this.djs=structuredClone(DJs)
+    this.djs=roster()
     this.dj=this.djs[0]
     this.pads=Array(8).fill(null)
     this.human='host'
@@ -146,7 +147,7 @@ export class Console96 {
       this.capture.moves.push({at:m.time-this.capture.start,id,op,v:structuredClone(v)})
       if(this.capture.moves.length>=4096){this.takeEnd();this.notice('Take saved at the 4,096 move limit.')}
     }
-    if(this.battle && ['play','hot','pad','loop','cross'].includes(op) && !(op==='play'&&!v)){
+    if(this.battleActive && this.battle && ['play','hot','pad','loop','cross'].includes(op) && !(op==='play'&&!v)){
       const ref=m.decks.A.playing?m.decks.A:m.decks.B
       if(beatLength(ref) && ref.playing && ref.reportAt!=null){
         const beats=(ref.position-ref.grid)/beatLength(ref)

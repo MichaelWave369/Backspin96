@@ -69,6 +69,41 @@ def exercise(engine, url):
         assert any(e.get('status') == 'cancelled' for e in data['events'])
         assert not next(t for t in data['tracks'] if t['name'] == 'Test pulse')['approved']
         assert data['configuration']['mirror']
+        # DJ Foundry: inspect and export the original creative profiles.
+        button('Close').click()
+        page.locator('button[data-dialog=agent]').click()
+        expect(page.locator('#dialogBody')).to_contain_text('Mikey More Bounce')
+        expect(page.locator('#dialogBody')).to_contain_text('Scripted DJ profile')
+        expect(page.locator('[data-action=dj2]')).to_have_count(0)
+        with page.expect_download() as profile_result:
+            page.locator('[data-action=exportDJ2]').click()
+        profile = json.loads(Path(profile_result.value.path()).read_text())
+        assert profile['format'] == 'dj96/1' and profile['role'] == 'human'
+        assert profile['needs'] == []
+        page.locator('[data-action=foundry]').click()
+        profile['name'] = 'Fixture resident'
+        profile['needs'] = ['microphone']
+        page.locator('#importDJ').set_input_files({'name':'profile.json','mimeType':'application/json',
+                                                   'buffer':json.dumps(profile).encode()})
+        expect(page.locator('#dialogBody')).to_contain_text('Fixture resident')
+        page.locator('[data-action=foundry]').click()
+        profile['name'] = ' fixture RESIDENT '
+        page.locator('#importDJ').set_input_files({'name':'duplicate.json','mimeType':'application/json',
+                                                   'buffer':json.dumps(profile).encode()})
+        expect(page.locator('#dialogNote')).to_contain_text('unique name')
+        button('Close').click()
+        button('Battle96').click()
+        page.locator('#kind').select_option('Cooperative B2B')
+        page.locator('#sideProfileA').select_option('human')
+        page.locator('#sideProfileB').select_option('human')
+        page.locator('[data-action=battleStart]').click()
+        expect(page.locator('#timer')).to_contain_text('Host')
+        expect(page.locator('[data-action=vote0]')).to_have_count(0)
+        button('Take over').click()
+        expect(page.locator('#timer')).to_contain_text('interrupted')
+        expect(page.locator('[data-action=vote0]')).to_have_count(0)
+        page.locator('[data-action=finish]').click()
+        button('Booth').click()
         assert not faults, faults
         assert not remote, remote
         print(engine.name, browser.version, 'passed', flush=True)
