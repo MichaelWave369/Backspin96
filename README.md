@@ -10,7 +10,7 @@ A local-first DJ instrument for humans and scripted collaborators. Two vinyl dec
 
 1. Press **Play** on A for Lab Break. Click a record to toggle it or drag it to scratch. Click the waveform to seek.
 2. Try a **4** beat loop. Tap a numbered hot cue to store it and tap again to jump. Shift-click to clear.
-3. Press **Mix to B**. Ion Relay brings in Warehouse Dub using the grid and a short echo send. Touch the mixer or hit **Take over** to reclaim it. **Esc** stops all decks when a dialog is closed.
+3. Press **Mix to B**. Ion Relay brings in Warehouse Dub using the grid and a short echo send. Touch the mixer or hit **Take over** to reclaim it. **Esc** stops all decks and cancels scheduled actions, including while a dialog is open.
 4. Use the folder icons for your own authorized tracks. Click a title to set the grid, correct BPM, add attribution and label a stem. **Sync** adjusts the pitch slider within ±16%. Check the downbeat by ear.
 5. Choose **REC** for the master audio. Click it again to save. **SetLedger** exports event JSON and can rehearse a take in the current tab. Use Settings for left-handed operation, guest controls, reduced motion, soundcheck and Classic. **?** opens the keyboard guide.
 

@@ -1,9 +1,10 @@
-import {Crate,Mixer,decks,clamp,other} from './audio.js'
+import {Crate,Mixer,decks,clamp,other,ActionEpoch} from './audio.js'
 import {Console96} from './console.js'
 import {$,$$,icon,clock,deckMarkup,mixerMarkup,refresh,meters,updateDials,wave} from './view.js'
 import {attachCommons} from './commons.js'
+import {ManualPlanReview,exampleManualPlan} from './external-plan.js'
 import {installPanels} from './panels.js'
-const m=new Mixer(),crate=new Crate()
+const m=new Mixer(),crate=new Crate(),actions=new ActionEpoch()
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const options={reduced:reduced.matches,mirror:false,intensity:.55,awake:false}
 const modal=$('#modal')
@@ -31,13 +32,50 @@ function paint(id,op) {
 }
 const s=new Console96(m,crate.tracks,notice,paint)
 s.commons=attachCommons(s,m)
-m.fault=msg=>{s.stop();notice(msg)}
+const manualDialog=$('#manualPlanDialog'),manualReview=new ManualPlanReview(s)
+const manualText=$('#manualText'),manualCommit=$('#manualCommit'),manualStatus=$('#manualStatus')
+let manualRevision=0
+function clearManual(){manualRevision++;manualReview.clear();manualCommit.disabled=true;$('#manualSummary').textContent=''}
+$('#manualPlan').onclick=()=>{clearManual();manualStatus.textContent='';manualDialog.showModal()}
+$('#manualClose').onclick=()=>manualDialog.close()
+manualDialog.addEventListener('close',clearManual)
+manualText.oninput=clearManual
+$('#manualExample').onclick=()=>{clearManual();manualText.value=exampleManualPlan}
+$('#manualPreview').onclick=async()=>{
+ clearManual();manualStatus.textContent=''
+ try{
+  const text=manualText.value,revision=manualRevision
+  await enable()
+  if(!manualDialog.open||revision!==manualRevision||text!==manualText.value)return
+  const plan=manualReview.preview(text)
+  $('#manualSummary').textContent=[
+   'Source: unverified manual JSON; no live agent',
+   'Requested capabilities: '+plan.caps.join(', '),
+   'Declared decks: '+plan.decks.join(', '),
+   ...(plan.caps.includes('cross')?['Crossfader affects all four decks. Loaded tracks must be approved.']:[]),
+   ...plan.commands.map(c=>c.at+'s: '+c.deck+' '+c.op+' '+c.value+' | '+c.why)
+  ].join('\n')
+  manualCommit.disabled=false
+  manualStatus.textContent='Exact preview valid for 30 seconds. Check the requested moves before arming.'
+ }catch(e){manualStatus.textContent=e.message}
+}
+manualCommit.onclick=()=>{
+ try{
+  manualReview.commit(manualText.value)
+  manualDialog.close()
+  notice('Manual proposal armed once. Human takeover or Esc cancels it.')
+ }catch(e){manualStatus.textContent=e.message}
+ finally{clearManual()}
+}
+m.fault=msg=>{stop();notice(msg)}
 function prefs(){
   document.body.classList.toggle('mirror',options.mirror)
   document.body.classList.toggle('reduced',options.reduced)
 }
 async function enable(){
+  const epoch=actions.capture()
   if(!m.ready||m.ctx.state!=='running')await m.enable()
+  actions.check(epoch)
   $('#statusDot').classList.add('on')
   $('#audioState').textContent='Audio on'
   $('#engineState').textContent=(m.ctx.sampleRate/1000)+' kHz  ·  Local only'
@@ -54,7 +92,11 @@ $('#pick').onchange=guard(async e=>{
  if(!file)return
  await enable()
  notice('Decoding locally · the current track can keep playing.')
+ const epoch=actions.capture()
  const track=await crate.import(file,m.ctx)
+ if(epoch!==actions.capture()){
+   ui.rerender();notice('Added to crate; cancelled automatic deck load.');return
+ }
  if(s.human==='host'&&!m.decks[id].playing&&!s.battleActive) {
    s.action(id,'select',track.id)
    notice('Loaded on '+id+' · '+track.name)
@@ -63,10 +105,12 @@ $('#pick').onchange=guard(async e=>{
 })
 ui=installPanels({s,m,crate,options,prefs,pick,save,notice,enable,guard,paint})
 function stop(){
+  actions.invalidate()
+  clearManual()
   s.commons.permit(false);s.stop();ui.cancel();notice('All decks, effects and scheduled performances stopped.')
 }
 $('#stop').onclick=stop
-$('#override').onclick=()=>{s.commons.permit(false);s.agent.stop(s.now);s.replay=null;s.human='host';s.transfer=null;ui.cancel();paint();notice('Manual control. Playback continues.')}
+$('#override').onclick=()=>{actions.invalidate();clearManual();s.commons.permit(false);s.agent.stop(s.now);s.replay=null;s.human='host';s.transfer=null;ui.cancel();paint();notice('Manual control. Playback continues.')}
 $('#handoff').onclick=guard(async()=>{
  const to=target()
  await enable()
@@ -81,16 +125,16 @@ $('#rec').onclick=guard(async()=>{
  if(s.human!=='host')throw Error('Host controls recording.')
  await enable()
  if(m.recorder){if(m.recorder.state==='recording')m.recorder.stop();return}
- m.record(blob=>{
+ m.record((blob,{truncated})=>{
    const ext=blob.type.includes('mp4')?'m4a':blob.type.includes('ogg')?'ogg':'webm'
    if(blob.size)save('Backspin96-'+Date.now()+'.'+ext,blob)
    $('#rec').classList.remove('live');$('#rec b').textContent='REC';$('#rec time').textContent='00:00'
    s.log.push('record',{status:'stop',bytes:blob.size,mime:blob.type})
-   notice(blob.size?'Master take saved locally.':'Browser returned no audio.')
+   notice(truncated?'Recording stopped at the memory limit or encoder error; no invalid file saved.':blob.size?'Master take saved locally.':'Browser returned no audio.')
  })
  s.log.push('record',{status:'start',time:m.time})
  $('#rec').classList.add('live');$('#rec b').textContent='STOP'
- notice('Recording master audio · stops automatically at 30 minutes.')
+ notice('Recording master audio · 30 minutes or 64 MiB maximum.')
 })
 const deckAction=guard(async(id,op,clear=false)=>{
  const d=m.decks[id]
@@ -165,8 +209,8 @@ for(const disc of $$('.disc')){
 }
 document.addEventListener('keydown',guard(async e=>{
  if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
- if(modal.open)return
- if(e.code==='Escape'){stop();return}
+ if(e.code==='Escape'){e.preventDefault();stop();if(modal.open)modal.close();if(manualDialog.open)manualDialog.close();return}
+ if(modal.open||manualDialog.open)return
  if(e.target.matches('input,select,textarea,[contenteditable]'))return
  const key=e.key.toLowerCase()
  if(key==='?' )return ui.show('keys')
@@ -183,9 +227,9 @@ function render(t){
  if(dirty) {
    dirty=false
    refresh(m)
-   $('#agentName').textContent=s.dj.name
+   $('#agentName').textContent=s.agent.active?.name||s.dj.name
    $('#agentLight').classList.toggle('on',!!s.agent.active)
-   $('#mode').textContent=s.agent.active?'MIXING':'SCRIPTED'
+   $('#mode').textContent=s.agent.active?.kind==='manual-proposal'?'MANUAL PLAN':s.agent.active?'MIXING':'SCRIPTED'
    $('#handoff').disabled=!!(s.agent.active||s.replay||s.human!=='host')
    $('#handoff span').textContent=s.agent.active?'Mixing…':'Mix to '+target()
    $('#override').disabled=!(s.agent.active||s.replay||s.human==='guest'||s.transfer||s.battleActive||s.live)

@@ -35,7 +35,13 @@ export class AgentDeck {
     })}
   }
   grant(dj,ids,caps,now) {
-    if(!ids.length||!ids.every(id=>decks.includes(id))) throw Error('Invalid deck')
+    if(!Array.isArray(ids)||!ids.length||ids.length>4||new Set(ids).size!==ids.length||!ids.every(id=>decks.includes(id))||
+       !Array.isArray(caps)||!caps.length||new Set(caps).size!==caps.length||!caps.every(cap=>['inspect','transport','library','mix','effects','cross','pads'].includes(cap))||
+       typeof dj?.name!=='string'||!dj.name.trim()||dj.name.length>96||!Number.isFinite(now)||now<0)throw Error('Invalid scoped grant')
+    // Reject ownership escalation before replacing a valid outstanding grant.
+    if(ids.some(id=>{const owner=this.state[id].owner
+      return owner!=='host'&&(owner!=='agent'||this.active?.previous[this.active.decks.indexOf(id)]!=='host')
+    }))throw Error('Host-owned decks required')
     this.stop(now,'replaced')
     this.active={name:dj.name,decks:[...ids],caps:[...caps],end:now+60,previous:ids.map(id=>this.state[id].owner)}
     for (const id of ids) this.state[id].owner='agent'

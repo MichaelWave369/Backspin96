@@ -68,7 +68,7 @@ export class Console96 {
     this.pads=structuredClone(initial.pads)
     for(const [id,state] of Object.entries(initial.decks)){
       const d=this.m.decks[id]
-      if(!state.track){d.track=null;d.playing=false;d.level=0;d.token++;continue}
+      if(!state.track){this.m.unload(id);continue}
       this.m.load(id,this.tracks.get(state.track))
       const {track,token,playing,...rest}=structuredClone(state)
       Object.assign(d,rest)

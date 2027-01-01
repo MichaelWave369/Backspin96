@@ -36,3 +36,18 @@ Read [the types](../contracts/backspin96.d.ts), [JSON Schema](../contracts/agent
 ## Future providers
 
 An opt-in adapter may receive a redacted inspection snapshot and return plain proposals to the host. Keep inference outside the render graph, map the provider clock at receipt, limit batch size and time, reject unknown fields and revalidate at dispatch. For Ollama or PhiStream, first pin the provider’s own schema and endpoint, use mock responses, and test offline cancellation and timeout. No external runtime is required or contacted. Never send track bytes or local titles without specific consent.
+
+## Manual proposal adapter
+
+Select Manual plan in the footer, paste a JSON envelope with format
+`backspin96.manual-plan/1`, name and commands, then review. The example button
+shows the exact shape. The command fields are the existing eight-field proposal,
+but `at` and `deadline` are **relative seconds** from the future local start.
+This is an original local adapter, not a remote agent API or model connection.
+The preview is inert, expires after 30 seconds and is bound to the exact input,
+host ownership, track identity/generation and consent. The explicit second
+host click consumes the review and submits a single bounded plan (32 commands,
+30 seconds, no select or pad). A crossfader proposal checks every affected deck,
+including auxiliary decks. No file, network, model, or arbitrary code access.
+Unverified plan authorship is not authenticated identity. Take over or Esc
+cancels remaining work. Timing remains subject to host scheduling.
