@@ -115,6 +115,29 @@
  </fieldset>
  <p id="mixStatus" role="status" aria-live="polite">Preparing performance controls.</p>
 </section>
+<section id="phraseLab" aria-labelledby="phraseTitle">
+ <div class="mix-panel-heading"><div><span class="mix-panel-kicker">PERFORMANCE / SOURCE GRID</span><h2 id="phraseTitle">Phrase Lab</h2></div><label for="phraseDeck">Deck <select id="phraseDeck"><option>A</option><option>B</option></select></label></div>
+ <fieldset id="phraseControls" disabled>
+  <div class="phrase-grid">
+   <section class="mix-module"><h3>Beat jump</h3><div class="phrase-jumps">
+    <button type="button" data-phrase="jump" data-value="-16">-16</button><button type="button" data-phrase="jump" data-value="-4">-4</button><button type="button" data-phrase="jump" data-value="-1">-1</button>
+    <button type="button" data-phrase="jump" data-value="1">+1</button><button type="button" data-phrase="jump" data-value="4">+4</button><button type="button" data-phrase="jump" data-value="16">+16</button>
+   </div><p>Jump in source beats; exits the active loop. Refuses track edges.</p></section>
+   <section class="mix-module"><h3>Grid cue / downbeat</h3><label class="mix-field" for="phraseCueSlot">Hot cue slot<select id="phraseCueSlot"><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option></select></label>
+    <button type="button" data-phrase="cue">Store / replace nearest beat cue</button><button type="button" data-phrase="downbeat">Mark grid at playhead</button><p>Use the original hot cue buttons to jump. Grid is manual or estimated.</p>
+   </section>
+   <section class="mix-module"><h3>Loop sculpt</h3><label class="mix-field" for="phraseLength">Beats<select id="phraseLength"><option value=".25">1/4</option><option value=".5">1/2</option><option>1</option><option>2</option><option selected>4</option><option>8</option><option>16</option><option>32</option></select></label>
+    <button type="button" data-phrase="loop">Set full grid loop</button><div class="phrase-jumps"><button id="phraseHalf" type="button" data-phrase="resize" data-value="-1">Half</button><button id="phraseDouble" type="button" data-phrase="resize" data-value="1">Double</button><button id="phraseExit" type="button" data-phrase="exit">Exit</button></div>
+    <output id="phraseLoopReadout">No active loop</output><p>Half/double retains the loop entry. Full loops only; not slip roll.</p>
+   </section>
+   <section class="mix-module"><h3>Tap source BPM</h3><button type="button" id="tapBpm" data-phrase="tap">TAP</button><output id="tapReadout">4 steady taps minimum</output>
+    <div class="phrase-jumps"><button type="button" id="tapApply" data-phrase="apply" disabled>Apply BPM</button><button type="button" data-phrase="reset">Reset</button></div>
+    <p>Zero pitch only. Stable estimate expires after 15 seconds; separate apply.</p>
+   </section>
+  </div>
+ </fieldset>
+ <p id="phraseStatus" role="status">Local host only. Finish automation before editing the phrase.</p>
+</section>
 <div class="rail">
 <button class="agent-open" data-dialog="agent"><i data-icon="bot"></i>AgentDeck<i data-icon="more"></i></button>
 <div class="performer"><span id="agentLight"></span><span id="agentName">Ion Relay</span><small id="mode">SCRIPTED</small></div>

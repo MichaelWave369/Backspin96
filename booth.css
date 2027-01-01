@@ -466,3 +466,16 @@ body.mirror .mix-killbank.mix-deck-b{order:1}
 #mixFxAmount,#mixMorph{height:44px;width:100%;background:linear-gradient(#060609,#060609) center/100% 5px no-repeat}
 #mixFxAmount::-webkit-slider-thumb,#mixMorph::-webkit-slider-thumb{width:22px;height:22px;background:#e9f0c8;border:1px solid #14160d}
 #mixFxAmount::-moz-range-thumb,#mixMorph::-moz-range-thumb{width:22px;height:22px;background:#e9f0c8;border:1px solid #14160d}
+
+/* Phrase Lab uses the existing booth design and stays below the cabinet. */
+#phraseLab{margin-top:14px;padding:15px 16px 12px;border:1px solid #52545d;border-radius:11px;background:linear-gradient(154deg,#27292e,#11151a);scroll-margin-top:12px}
+#phraseControls{padding:0;margin:0;border:0;min-width:0}
+.phrase-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.phrase-jumps{display:flex;flex-wrap:wrap;gap:5px}
+.phrase-jumps button{flex:1 1 28%}
+#phraseLab button,#phraseLab select{min-height:44px;max-width:100%;padding:7px 9px;white-space:normal;touch-action:manipulation}
+#phraseLab output{font:.78rem/1.4 var(--mono);color:#dbefbd;background:#090e10;border:1px solid #3c4944;border-radius:4px;padding:7px;overflow-wrap:anywhere}
+#phraseStatus{color:#f1cd92;margin-top:10px;font-size:.85rem}
+#tapBpm{font:bold 1.1rem var(--mono);letter-spacing:.1em;color:#c5ff61}
+@media(max-width:1200px){.phrase-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:650px){.phrase-grid{grid-template-columns:minmax(0,1fr)}#phraseLab{padding:10px}}

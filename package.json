@@ -1,5 +1,5 @@
 {
-  "name": "backspin96", "version": "2.0.0-rc.4", "private": true,
+  "name": "backspin96", "version": "2.0.0-rc.5", "private": true,
   "description": "A local-first DJ booth for humans and agents", "license": "MIT",
   "type": "module", "engines": {"node": ">=22"},
   "scripts": {
