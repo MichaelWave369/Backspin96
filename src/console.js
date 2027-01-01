@@ -17,6 +17,7 @@ export class Console96 {
           // Acknowledgment follows the intended frame. Reissuing play would move it.
           const d=mix.decks[c.deck]
           d.playing=true
+          this.onStarted?.(d.id,d.track)
           this.log.push('command',{id:c.deck,op:'play',value:true,actor:name,owner:d.owner,time:c.at,track:d.track.id,frame:Math.floor(d.position)})
           if(this.capture)this.capture.moves.push({at:c.at-this.capture.start,id:c.deck,op:'play',v:true})
           this.paint()
@@ -124,7 +125,7 @@ export class Console96 {
     else if(['gain','high','mid','low','echo','filter','tempo'].includes(op))m.adjust(id,op,v)
     else if(!d?.track)throw Error('Load a track on '+id+' first.')
     else switch(op){
-      case 'play': m.play(id,v); break
+      case 'play': m.play(id,v); if(v)this.onStarted?.(id,d.track); break
       case 'cue': m.play(id,false); m.seek(id,0); break
       case 'seek': m.seek(id,v*d.track.length);break
       case 'jog': m.post(d,'jog',clamp(v,-4,4));break

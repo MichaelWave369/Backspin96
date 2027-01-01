@@ -5,6 +5,7 @@ from io import BytesIO
 from pathlib import Path
 from threading import Thread
 import json
+import time
 import math
 import struct
 import wave
@@ -28,8 +29,17 @@ def exercise(engine, url):
         page.on('pageerror', lambda e: faults.append(str(e)))
         page.on('request', lambda r: remote.append(r.url) if r.url.startswith('http') and not r.url.startswith(url) else None)
         page.set_default_timeout(8500)
+        started=time.monotonic()
+        page.on('console', lambda msg: print(engine.name,msg.text,flush=True) if msg.text.startswith('96-phase ') else None)
+        page.add_init_script('''new PerformanceObserver(list => {
+          for(const p of list.getEntries()) if(/^(controls-ready|crate-worker-ready|demo-ready-[AB]|deck-visible-[AB]|demos-ready|graph-ready|first-playing-report)$/.test(p.name))
+            console.info('96-phase '+p.name+' '+Math.round(p.startTime)+'ms')
+        }).observe({entryTypes:['mark']})''')
         page.goto(url)
         expect(page.locator('#A strong')).to_have_text('Lab Break', timeout=10000)
+        expect(page.locator('#B strong')).to_have_text('Warehouse Dub', timeout=10000)
+        expect(page.locator('html')).to_have_attribute('data-booth','ready')
+        print(engine.name,'both demos',round(time.monotonic()-started,3),flush=True)
         for width in [390, 768, 1024, 1366]:
             page.set_viewport_size({'width': width, 'height': 844})
             assert page.locator('html').evaluate('el => el.scrollWidth <= el.clientWidth+1'), width
@@ -41,12 +51,19 @@ def exercise(engine, url):
             print(engine.name, page.locator('#line').inner_text(), faults, flush=True)
             raise
         expect(page.locator('#A time')).not_to_have_text('00:00.0')
+        previous=page.locator('#A time').inner_text()
+        expect(page.locator('#A time')).not_to_have_text(previous)
+        print(engine.name,'transport advanced',round(time.monotonic()-started,3),flush=True)
         button('A Loop 4 beats').click()
         expect(button('A Loop 4 beats')).to_have_attribute('aria-pressed', 'true')
+        before_mix=time.monotonic()
         button('Mix to B').click()
+        print(engine.name,'handoff click',round(time.monotonic()-before_mix,3),flush=True)
         expect(button('Take over')).to_be_enabled()
         button('Take over').click()
         expect(button('Take over')).to_be_disabled()
+        expect(button('A Play')).to_be_visible()
+        expect(button('B Play')).to_be_visible()
         button('Stop all Esc').click()
         expect(button('A Play')).to_be_visible()
         # Escape must stop the actual transport even while a dialog or a
@@ -81,6 +98,8 @@ def exercise(engine, url):
         expect(button('Take over')).to_be_enabled()
         button('Take over').click()
         expect(button('Take over')).to_be_disabled()
+        expect(button('A Play')).to_be_visible()
+        expect(button('B Play')).to_be_visible()
         button('Stop all Esc').click()
         page.locator('#pick').set_input_files(fixture())
         expect(page.locator('#A strong')).to_have_text('Test pulse', timeout=10000)

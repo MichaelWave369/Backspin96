@@ -1,8 +1,9 @@
-import {Crate,Mixer,decks,clamp,other,ActionEpoch} from './audio.js'
+import {Crate,Mixer,decks,clamp,other,ActionEpoch,pinnedTracks} from './audio.js'
 import {Console96} from './console.js'
 import {$,$$,icon,clock,deckMarkup,mixerMarkup,refresh,meters,updateDials,wave} from './view.js'
 import {attachCommons} from './commons.js'
 import {ManualPlanReview,exampleManualPlan} from './external-plan.js'
+import {installLibrary} from './crate-ui.js'
 import {installPanels} from './panels.js'
 const m=new Mixer(),crate=new Crate(),actions=new ActionEpoch()
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -32,6 +33,7 @@ function paint(id,op) {
 }
 const s=new Console96(m,crate.tracks,notice,paint)
 s.commons=attachCommons(s,m)
+crate.protect=()=>pinnedTracks(s)
 const manualDialog=$('#manualPlanDialog'),manualReview=new ManualPlanReview(s)
 const manualText=$('#manualText'),manualCommit=$('#manualCommit'),manualStatus=$('#manualStatus')
 let manualRevision=0
@@ -80,23 +82,21 @@ async function enable(){
   $('#audioState').textContent='Audio on'
   $('#engineState').textContent=(m.ctx.sampleRate/1000)+' kHz  ·  Local only'
 }
-let pickId='A'
+let pickId='A',pickEpoch=0
 function pick(id){
  if(s.human!=='host')throw Error('Only the host imports audio.')
- pickId=id
+ pickId=id;pickEpoch=actions.capture()
  $('#pick').value=''
  $('#pick').click()
 }
 $('#pick').onchange=guard(async e=>{
  const file=e.target.files[0],id=pickId
- if(!file)return
+ if(!file||pickEpoch!==actions.capture())return
  await enable()
  notice('Decoding locally · the current track can keep playing.')
  const epoch=actions.capture()
- const track=await crate.import(file,m.ctx)
- if(epoch!==actions.capture()){
-   ui.rerender();notice('Added to crate; cancelled automatic deck load.');return
- }
+ const track=await crate.import(file,m.ctx,{check:()=>actions.check(epoch)})
+ actions.check(epoch)
  if(s.human==='host'&&!m.decks[id].playing&&!s.battleActive) {
    s.action(id,'select',track.id)
    notice('Loaded on '+id+' · '+track.name)
@@ -104,13 +104,38 @@ $('#pick').onchange=guard(async e=>{
  ui.rerender()
 })
 ui=installPanels({s,m,crate,options,prefs,pick,save,notice,enable,guard,paint})
+const library=installLibrary({crate,m,s,actions,enable,notice,paint,ui,save,stop})
+// An activation that began before a stop must not restart a deck on release.
+let pointerEpoch,spaceEpoch
+document.addEventListener('pointerdown',()=>{pointerEpoch=actions.capture()},true)
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&!e.repeat)spaceEpoch=actions.capture()},true)
+document.addEventListener('keyup',e=>{
+  if(e.code==='Space'&&spaceEpoch!==undefined){
+    if(spaceEpoch!==actions.capture())e.preventDefault()
+    spaceEpoch=undefined
+  }
+},true)
+document.addEventListener('click',e=>{
+  if(!e.detail)return
+  const old=pointerEpoch
+  pointerEpoch=undefined
+  if(old!=null&&old!==actions.capture()){
+    e.preventDefault();e.stopImmediatePropagation()
+  }
+},true)
 function stop(){
+  library.cancel()
   actions.invalidate()
   clearManual()
   s.commons.permit(false);s.stop();ui.cancel();notice('All decks, effects and scheduled performances stopped.')
 }
 $('#stop').onclick=stop
-$('#override').onclick=()=>{actions.invalidate();clearManual();s.commons.permit(false);s.agent.stop(s.now);s.replay=null;s.human='host';s.transfer=null;ui.cancel();paint();notice('Manual control. Playback continues.')}
+$('#override').onclick=()=>{
+  stop();s.human='host'
+  for(const d of Object.values(m.decks))d.owner='host'
+  s.fxGuest=s.padGuest=s.armed=false
+  paint();notice('Host control restored. All playback and scheduled moves stopped.')
+}
 $('#handoff').onclick=guard(async()=>{
  const to=target()
  await enable()
@@ -206,9 +231,8 @@ for(const disc of $$('.disc')){
  disc.onclick=e=>{if(e.detail===0)deckAction(id,'play')}
 }
 document.addEventListener('keydown',guard(async e=>{
- if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
- if(e.code==='Escape'){e.preventDefault();stop();if(modal.open)modal.close();if(manualDialog.open)manualDialog.close();return}
- if(modal.open||manualDialog.open)return
+ if(e.code==='Escape'){e.preventDefault();stop();if(modal.open)modal.close();if(manualDialog.open)manualDialog.close();if(library.modal.open)library.modal.close();return}
+ if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||modal.open||manualDialog.open||library.modal.open)return
  if(e.target.matches('input,select,textarea,[contenteditable]'))return
  const key=e.key.toLowerCase()
  if(key==='?' )return ui.show('keys')
@@ -230,7 +254,7 @@ function render(t){
    $('#mode').textContent=s.agent.active?.kind==='manual-proposal'?'MANUAL PLAN':s.agent.active?'MIXING':'SCRIPTED'
    $('#handoff').disabled=!!(s.agent.active||s.replay||s.human!=='host')
    $('#handoff span').textContent=s.agent.active?'Mixing…':'Mix to '+target()
-   $('#override').disabled=!(s.agent.active||s.replay||s.human==='guest'||s.transfer||s.battleActive||s.live)
+   $('#override').disabled=!(s.agent.active||s.replay||s.human==='guest'||s.transfer||s.battleActive||s.live||Object.values(m.decks).some(d=>d.owner==='guest'))
    ui.update()
  }
  if(t-last<(options.reduced?140:28))return
@@ -250,8 +274,17 @@ window.addEventListener('resize',()=>{for(const id of ['A','B'])wave(id,m.decks[
 window.addEventListener('beforeunload',e=>{if(m.recorder||Object.values(m.decks).some(d=>d.playing)){e.preventDefault();e.returnValue=''}})
 prefs()
 requestAnimationFrame(render)
-Promise.all(['A','B'].map(id=>crate.demo(id))).then(tracks=>{
- tracks.forEach((t,i)=>{const id=decks[i]; if(!m.decks[id].track)s.action(id,'select',t.id)})
+performance.mark('controls-ready')
+document.documentElement.dataset.booth='preparing'
+Promise.all(['A','B'].map(async id=>{
+ const t=await crate.demo(id)
+ if(!m.decks[id].track)s.action(id,'select',t.id)
+ // Metadata must not wait for the next animation frame or the second worker job.
+ refresh(m)
+ performance.mark('deck-visible-'+id)
+})).then(()=>{
  ui.refreshCrate()
- notice('Play either demo or load your own tracks.')
-}).catch(warn)
+ document.documentElement.dataset.booth='ready'
+ performance.mark('demos-ready')
+ notice('Press Play or choose a folder in Crate96.')
+}).catch(e=>{document.documentElement.dataset.booth='failed';warn(e)})

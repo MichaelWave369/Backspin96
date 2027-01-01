@@ -1,6 +1,7 @@
 import {buildDemoTrack} from '../classic/audio/track-provider.js'
 import {buildPeakModel} from '../classic/visual/waveform-view.js'
 import {detectBpmFromMono} from '../classic/analysis/bpm-core.js'
+self.postMessage({ready:true})
 self.onmessage=({data:{id,demo,rate,pcm}})=>{
   try {
     const channels = demo ? buildDemoTrack(rate,20,demo).channels : pcm
