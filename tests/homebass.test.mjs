@@ -63,3 +63,11 @@ test('portable schema declarations agree with the implemented fixture shapes',()
  assert.deepEqual(launch.properties.participation.enum,['human-visitor','local-scripted-profile','external-agent-advisory'])
  assert.equal(launch.properties.authority.const,'none')
 })
+
+test('four-digit canonical RFC3339 clock bound matches the descriptive schema',()=>{
+ const far=Date.parse('9999-12-31T23:59:59.999Z')
+ assert.doesNotThrow(()=>fixture(far-MAX_AGE_MS))
+ assert.throws(()=>fixture(far-MAX_AGE_MS+1),/clock/)
+ const extended={...raw(),issuedAt:'+010000-01-01T00:00:00.000Z',expiresAt:'+010000-01-01T00:10:00.000Z'}
+ assert.throws(()=>inspectLaunch(text(extended),Date.parse(extended.issuedAt)),/timestamp/)
+})

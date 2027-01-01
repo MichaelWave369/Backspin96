@@ -6,12 +6,13 @@ export const VENUE=Object.freeze({...{"schema":"phi.entertainment.venue/1","venu
 export const LAUNCH_SCHEMA='phi.entertainment.launch/1'
 export const MAX_BYTES=4096
 export const MAX_AGE_MS=10*60*1000
+const MAX_DATE=Date.parse('9999-12-31T23:59:59.999Z')
 const roles=['human-visitor','local-scripted-profile','external-agent-advisory']
 const intents=['visit','local-rehearsal']
 const keys=(obj,expected)=>obj!==null&&typeof obj==='object'&&!Array.isArray(obj)&&Object.keys(obj).length===expected.length&&expected.every(k=>Object.hasOwn(obj,k))
 const requireValue=(ok,msg)=>{if(!ok)throw Error(msg)}
 const utc=text=>{
- requireValue(typeof text==='string'&&Number.isFinite(Date.parse(text))&&new Date(Date.parse(text)).toISOString()===text,'Invalid canonical UTC timestamp.')
+ requireValue(typeof text==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(text)&&Number.isFinite(Date.parse(text))&&new Date(Date.parse(text)).toISOString()===text,'Invalid canonical UTC timestamp.')
  return Date.parse(text)
 }
 export function manifestText(){return JSON.stringify(VENUE,null,2)+'\n'}
@@ -22,7 +23,7 @@ export function inspectManifest(text){
  return VENUE
 }
 export function fixture(now=Date.now(),role='human-visitor',intent='visit'){
- requireValue(Number.isSafeInteger(now)&&now>=0&&now<=8640000000000000-MAX_AGE_MS,'Invalid fixture clock.')
+ requireValue(Number.isSafeInteger(now)&&now>=0&&now<=MAX_DATE-MAX_AGE_MS,'Invalid fixture clock.')
  requireValue(roles.includes(role)&&intents.includes(intent),'Unsupported fixture role or intent.')
  return {schema:LAUNCH_SCHEMA,sourceLabel:'HomeBass',roomId:'afterhours',venueId:VENUE.venueId,manifestRevision:VENUE.revision,
    manifestSha256:MANIFEST_SHA256,requestId:'fixture-visit-001',participation:role,intent,
@@ -37,7 +38,7 @@ export function inspectLaunch(text,now=Date.now()){
  requireValue(roles.includes(x.participation)&&intents.includes(x.intent),'Unsupported role or intent.')
  requireValue(x.authority==='none'&&x.evidence==='simulated','Only simulated, authority-free fixtures are accepted.')
  const issued=utc(x.issuedAt),expires=utc(x.expiresAt)
- requireValue(Number.isSafeInteger(now)&&now>=0&&issued>=0&&issued<=now&&expires>now&&expires>issued&&expires-issued<=MAX_AGE_MS,'Expired, future or oversized request window.')
+ requireValue(Number.isSafeInteger(now)&&now>=0&&now<=MAX_DATE&&issued>=0&&issued<=now&&expires>now&&expires>issued&&expires-issued<=MAX_AGE_MS,'Expired, future or oversized request window.')
  return Object.freeze({schema:'backspin96.venue-review/1',disposition:'REVIEW_ONLY',authority:'NONE',evidence:'SIMULATED',
    venueId:VENUE.venueId,manifestRevision:VENUE.revision,manifestSha256:MANIFEST_SHA256,requestId:x.requestId,sourceLabel:x.sourceLabel,
    sourceRoom:x.roomId,participation:x.participation,intent:x.intent,expiresAt:x.expiresAt,
