@@ -1,3 +1,4 @@
+import {physicalCross} from './crossfader-ui.js'
 import {left,effective,beatLength,clamp} from './audio.js'
 export const $=s=>document.querySelector(s)
 export const $$=s=>[...document.querySelectorAll(s)]
@@ -160,7 +161,7 @@ export function refresh(mix){
  for(const f of $$('#cabinet input[data-param]')){
    if(f.dataset.param==='seek')continue
    const m=mix.decks[f.dataset.id]||mix
-   f.value=m[f.dataset.param]
+   f.value=f.dataset.param===`cross`?physicalCross(mix.cross,!!mix.hamster):m[f.dataset.param]
    updateDials(f)
  }
 }

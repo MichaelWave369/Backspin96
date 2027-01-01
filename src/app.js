@@ -1,3 +1,5 @@
+import {installPerformanceControls} from './performance-controls.js'
+import {logicalCross,physicalCross} from './crossfader-ui.js'
 import {Crate,Mixer,decks,clamp,other,ActionEpoch,pinnedTracks} from './audio.js'
 import {Console96} from './console.js'
 import {$,$$,icon,clock,deckMarkup,mixerMarkup,refresh,meters,updateDials,wave} from './view.js'
@@ -22,13 +24,13 @@ for(const i of $$('i[data-icon]'))i.innerHTML=icon(i.dataset.icon)
 for(const id of ['A','B'])$('#'+id).innerHTML=deckMarkup(id)
 $('#mixer').innerHTML=mixerMarkup()
 const target=()=>m.decks.B.playing&&(!m.decks.A.playing||m.cross>.05)?'A':'B'
-let dirty=true,ui
+let dirty=true,ui,performanceControls
 function paint(id,op) {
   if(!['low','mid','high','gain','filter','echo','master','cross'].includes(op)) dirty=true
   if(op==='cross'&&!s.agent.active)$('#handoff span').textContent='Mix to '+target()
   if(op==='cross'||op==='gain'||op==='echo'||op==='filter'||op==='tempo'||op==='low'||op==='mid'||op==='high'||op==='master'){
     const field=$('#cabinet input[data-id="'+id+'"][data-param="'+op+'"]')
-    if(field){field.value=(m.decks[id]||m)[op];updateDials(field)}
+    if(field){field.value=op===`cross`?physicalCross(m.cross,!!m.hamster):(m.decks[id]||m)[op];updateDials(field)}
   }
 }
 const s=new Console96(m,crate.tracks,notice,paint)
@@ -116,6 +118,7 @@ $('#pick').onchange=guard(async e=>{
 })
 ui=installPanels({s,m,crate,options,prefs,pick,save,notice,enable,guard,paint,stop})
 const library=installLibrary({crate,m,s,actions,enable,notice,paint,ui,save,stop})
+performanceControls=installPerformanceControls({s,m,actions,enable,paint,notice})
 // An activation that began before a stop must not restart a deck on release.
 let pointerEpoch,spaceEpoch
 document.addEventListener('pointerdown',()=>{pointerEpoch=actions.capture()},true)
@@ -135,7 +138,7 @@ document.addEventListener('click',e=>{
   }
 },true)
 function stop(){
-  library.cancel()
+  performanceControls?.clear();library.cancel()
   actions.invalidate();pending=0;paint()
   clearManual()
   s.commons.permit(false);s.stop();ui.cancel();notice('All decks, effects and scheduled performances stopped.')
@@ -189,7 +192,7 @@ $('#cabinet').onclick=e=>{
 }
 function set(f){
  const {id,param}=f.dataset
- try{s.action(id,param,+f.value)}
+ try{s.action(id,param,param===`cross`?logicalCross(+f.value,!!m.hamster):+f.value)}
  catch(e){warn(e);dirty=true}
 }
 $('#cabinet').oninput=e=>{if(e.target.dataset.param)set(e.target)}
@@ -255,7 +258,7 @@ document.addEventListener('keydown',guard(async e=>{
  if(key===' '){e.preventDefault();await enable();if(m.decks.A.playing||m.decks.B.playing)stop();else for(const id of ['A','B'])s.action(id,'play',true);return}
  if(['a','s','k','l'].includes(key))return deckAction(['a','s'].includes(key)?'A':'B',['a','k'].includes(key)?'play':'cue')
  if('12345678'.includes(key)&&key.length===1)return s.hot(+key<=4?'A':'B',(+key-1)%4,e.shiftKey)
- if(['[',']','\\'].includes(key))s.action('Mix','cross',key==='['?-1:key===']'?1:0)
+ if(['[',']','\\'].includes(key))s.action('Mix','cross',logicalCross(key==='['?-1:key===']'?1:0,!!m.hamster))
 }))
 let last=0
 function render(t){
@@ -269,7 +272,7 @@ function render(t){
    $('#handoff').disabled=!!(s.agent.active||s.replay||s.human!=='host')
    $('#handoff span').textContent=s.agent.active?'Mixing…':'Mix to '+target()
    $('#override').disabled=!(pending||s.agent.active||s.replay||s.human==='guest'||s.transfer||s.battleActive||s.live||Object.values(m.decks).some(d=>d.owner==='guest'||d.playing))
-   ui.update()
+   ui.update();performanceControls?.refresh()
  }
  if(t-last<(options.reduced?140:28))return
  last=t

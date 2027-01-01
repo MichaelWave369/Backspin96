@@ -34,6 +34,87 @@
 <section id="mixer" aria-label="Mixer"></section>
 <section id="B" class="deck right" aria-label="Deck B"></section>
 </div>
+<section id="performanceMix" aria-labelledby="performanceMixTitle">
+ <div class="mix-panel-heading">
+  <div><span class="mix-panel-kicker">PERFORMANCE / LOCAL CONTROL</span><h2 id="performanceMixTitle">Battle Mixer</h2></div>
+  <span class="mix-panel-badge">HOST CONTROLS</span>
+ </div>
+ <fieldset id="mixControls" disabled aria-label="Battle mixer controls">
+  <div class="mix-performance-grid">
+   <section class="mix-module mix-direction" aria-labelledby="mixDirectionTitle">
+    <h3 id="mixDirectionTitle">Crossfader direction</h3>
+    <button type="button" id="mixHamster" data-mix-op="hamster" aria-pressed="false" aria-describedby="mixDirection"><span class="mix-toggle-lamp" aria-hidden="true"></span>Hamster / Reverse</button>
+    <output id="mixDirection">Normal fader mapping</output>
+    <p>Switch direction without moving the audible mix.</p>
+   </section>
+   <section class="mix-module mix-kills" aria-labelledby="mixKillsTitle">
+    <h3 id="mixKillsTitle">EQ tap kills</h3>
+    <div class="mix-killbanks">
+     <div class="mix-killbank mix-deck-a" role="group" aria-label="Deck A EQ kills">
+      <strong>DECK A</strong>
+      <div class="mix-pad-row">
+       <button type="button" data-mix-op="kill" data-deck="A" data-band="high" aria-label="Deck A high kill" aria-pressed="false">HIGH</button>
+       <button type="button" data-mix-op="kill" data-deck="A" data-band="mid" aria-label="Deck A mid kill" aria-pressed="false">MID</button>
+       <button type="button" data-mix-op="kill" data-deck="A" data-band="low" aria-label="Deck A low kill" aria-pressed="false">LOW</button>
+      </div>
+     </div>
+     <div class="mix-killbank mix-deck-b" role="group" aria-label="Deck B EQ kills">
+      <strong>DECK B</strong>
+      <div class="mix-pad-row">
+       <button type="button" data-mix-op="kill" data-deck="B" data-band="high" aria-label="Deck B high kill" aria-pressed="false">HIGH</button>
+       <button type="button" data-mix-op="kill" data-deck="B" data-band="mid" aria-label="Deck B mid kill" aria-pressed="false">MID</button>
+       <button type="button" data-mix-op="kill" data-deck="B" data-band="low" aria-label="Deck B low kill" aria-pressed="false">LOW</button>
+      </div>
+     </div>
+    </div>
+    <p>Tap a lit band again to restore its previous setting.</p>
+   </section>
+   <section class="mix-module mix-effects" aria-labelledby="mixFxTitle">
+    <h3 id="mixFxTitle">FX bank</h3>
+    <label class="mix-field" for="mixFxDeck">FX deck<select id="mixFxDeck"><option value="A">Deck A</option><option value="B">Deck B</option></select></label>
+    <div class="mix-pad-row mix-fx-presets" role="group" aria-label="Effect presets">
+     <button type="button" data-mix-op="fx" data-preset="dry">Dry</button>
+     <button type="button" data-mix-op="fx" data-preset="echo">Echo</button>
+     <button type="button" data-mix-op="fx" data-preset="filter">High-pass Filter</button>
+     <button type="button" data-mix-op="fx" data-preset="lowpass">Low-pass</button>
+     <button type="button" data-mix-op="fx" data-preset="wash">Wash</button>
+    </div>
+    <label class="mix-field" for="mixFxAmount">FX amount<input id="mixFxAmount" type="range" min="0" max="1" step=".05" value="1"></label>
+    <div class="mix-sample-fields">
+     <label class="mix-field" for="mixSamplePad">Sample pad<select id="mixSamplePad">
+      <option value="0">Pad 1</option><option value="1">Pad 2</option><option value="2">Pad 3</option><option value="3">Pad 4</option>
+      <option value="4">Pad 5</option><option value="5">Pad 6</option><option value="6">Pad 7</option><option value="7">Pad 8</option>
+     </select></label>
+     <label class="mix-field" for="mixMorph">Morph blend<input id="mixMorph" type="range" min="0" max="1" step=".05" value=".5"></label>
+     <div class="mix-pad-row mix-sample-actions" role="group" aria-label="Sample effect choices">
+      <button type="button" data-mix-op="sample" data-effect="reverse">Reverse sample</button>
+      <button type="button" data-mix-op="sample" data-effect="morph">Morph sample</button>
+     </div>
+    </div>
+    <p>Uses a loaded MashLab pad only.</p>
+   </section>
+   <section class="mix-module mix-automatic" aria-labelledby="mixAutoTitle">
+    <h3 id="mixAutoTitle">Automatic transition</h3>
+    <div class="mix-auto-fields">
+     <label class="mix-field" for="mixSyncDeck">Into deck<select id="mixSyncDeck"><option value="A">Deck A</option><option value="B" selected>Deck B</option></select></label>
+     <label class="mix-field" for="mixTransition">Mix mode<select id="mixTransition">
+      <option value="profile">DJ profile</option><option value="cut">Cut</option><option value="blend-4">Blend / 4 beats</option><option value="blend-8" selected>Blend / 8 beats</option><option value="blend-16">Blend / 16 beats</option>
+     </select></label>
+     <label class="mix-field" for="mixAutoSync">Sync policy<select id="mixAutoSync">
+      <option value="if-in-range">If in range</option><option value="required">Require sync</option><option value="off">Do not sync</option>
+     </select></label>
+    </div>
+    <div class="mix-review-row">
+     <button type="button" id="mixPreview" data-mix-op="preview">Preview mix</button>
+     <button type="button" id="mixArm" data-mix-op="arm" disabled>Run reviewed mix once</button>
+     <button type="button" id="mixCancel" data-mix-op="cancel" disabled>Cancel review</button>
+    </div>
+    <output id="mixPreviewSummary" aria-live="polite">Choose a mode, target and sync policy, then preview.</output>
+   </section>
+  </div>
+ </fieldset>
+ <p id="mixStatus" role="status" aria-live="polite">Preparing performance controls.</p>
+</section>
 <div class="rail">
 <button class="agent-open" data-dialog="agent"><i data-icon="bot"></i>AgentDeck<i data-icon="more"></i></button>
 <div class="performer"><span id="agentLight"></span><span id="agentName">Ion Relay</span><small id="mode">SCRIPTED</small></div>
