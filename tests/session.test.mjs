@@ -173,3 +173,23 @@ test('late handoff restores previous tone and crossfader',()=>{
  assert.equal(mix.decks.B.low,0);assert.equal(mix.decks.B.echo,0)
  assert.equal(mix.cross,-.8)
 })
+
+test('scripted or scheduled auto-start never plays or reclaims decks before full grant',()=>{
+ for(const fault of ['main owner','layer owner','layer consent','guest role','transfer','invalid profile']){
+  const {mix,s,agent,tracks}=booth()
+  mix.ready=true;mix.ctx={currentTime:0,sampleRate:48000}
+  if(fault==='main owner')mix.decks.A.owner='guest'
+  if(fault==='layer owner')mix.decks.C.owner='guest'
+  if(fault==='layer consent')mix.load('C',tracks.get('local'))
+  if(fault==='guest role')s.human='guest'
+  if(fault==='transfer')s.transfer={id:'A'}
+  const before=Object.values(mix.decks).map(d=>d.owner)
+  assert.throws(()=>s.run('B',fault==='invalid profile'?{...DJs[0],role:'human'}:DJs[0],4,true),undefined,fault)
+  assert.equal(mix.decks.A.playing,false);assert.equal(agent.active,null)
+  assert.deepEqual(Object.values(mix.decks).map(d=>d.owner),before)
+ }
+ const {mix,s,agent}=booth()
+ mix.ready=true;mix.ctx={currentTime:0,sampleRate:48000}
+ s.run('B',DJs[0],4,true)
+ assert.equal(mix.decks.A.playing,true);assert.ok(agent.active)
+})

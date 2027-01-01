@@ -114,9 +114,7 @@ $('#override').onclick=()=>{actions.invalidate();clearManual();s.commons.permit(
 $('#handoff').onclick=guard(async()=>{
  const to=target()
  await enable()
- if(!m.decks[to].track?.approved||!m.decks[other(to)].track?.approved)throw Error('Approve both tracks in AgentDeck to mix.')
- if(!m.decks[other(to)].playing) s.action(other(to),'play',true)
- s.run(to)
+ s.run(to,s.dj,8,true)
 })
 if(!globalThis.MediaRecorder || !globalThis.AudioContext?.prototype.createMediaStreamDestination){
  $('#rec').disabled=true;$('#rec').title='Recording unavailable in this browser'

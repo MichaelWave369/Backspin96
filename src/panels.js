@@ -1,7 +1,7 @@
 import {$,$$,esc,icon,clock,slider} from './view.js'
 import {decks,other} from './audio.js'
 import {Battle, Festival, version} from './session.js'
-import {appendIdentity,portableIdentity,turnSelection,genreMatches} from './foundry.js'
+import {appendIdentity,portableIdentity,parsePortableIdentity,turnSelection,genreMatches} from './foundry.js'
 import {createVenue} from './venue.js'
 const checked=v=>v?'checked':''
 const selected=v=>v?'selected':''
@@ -108,7 +108,9 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
     }
     if(k==='importDJ'&&f.files.length){
       if(f.files[0].size>16384)throw Error('Manifest exceeds 16 KiB.')
-      addDJ(JSON.parse(await f.files[0].text()))
+      const file=f.files[0],bytes=await file.arrayBuffer()
+      if(!modal.open||!f.isConnected||f.files[0]!==file)return
+      addDJ(parsePortableIdentity(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes)))
     }
     if(k==='compareFiles'){
       const files=[...f.files]
@@ -253,11 +255,8 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
   function perform(dj,side) {
     if(s.human!=='host')throw Error('Agent slot held while guest controls are active.')
     const from=side?'B':'A',to=other(from)
-    s.human='host'
     s.agent.stop(s.now,'slot')
-    if(!activeTrack(from)?.approved||!activeTrack(to)?.approved)throw Error('Approve A and B before starting agent slots.')
-    if(!m.decks[from].playing)s.action(from,'play',true)
-    s.run(to,dj,4)
+    s.run(to,dj,4,true)
   }
   function cancel(){
     if(s.battleActive){const status=s.battle.finish('interrupted',s.now);s.log.push('battle-cancelled',{status,results:s.battle.results()})}
@@ -272,7 +271,7 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
     if(!activeTrack('A')||!activeTrack('B'))throw Error('Load A and B first.')
   }
   function checkAgents(){
-    if(!['A','B'].every(id=>activeTrack(id).approved&&m.decks[id].owner==='host'))throw Error('Approve both main tracks in AgentDeck and return A and B to the host.')
+    s.checkHandoff('B')
   }
   panel.onchange=guard(e=>{
     const f=e.target
@@ -345,6 +344,9 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
         const wait=+val('wait')
         if(wait<0||wait>3600||!Number.isFinite(wait))throw Error('Delay must be 0–3600 seconds.')
         await enable()
+        readyForGuests()
+        if(festival.slots.some(x=>x.role==='agent'))checkAgents()
+        if(!festival.slots.length)throw Error('Add a set before starting the lineup.')
         festival.reset();startTime=s.now+wait;s.live=true;s.cheers=0
         s.log.push('event-start',{startTime,watch,access,slots:structuredClone(festival.slots)})
       }
@@ -383,7 +385,7 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
         s.log.push('slot',{stage,next,time:s.now})
         if(stage!==watch)continue
         s.agent.stop(s.now,'slot')
-        if(next?.role==='agent') {try{perform(s.djs.find(d=>d.name===next.name),m.cross>.05?1:0)}catch(e){notice(e.message)}}
+        if(next?.role==='agent') {try{perform(s.djs.find(d=>d.name===next.name),m.cross>.05?1:0)}catch(e){s.log.push('slot-held',{stage,reason:e.message,time:s.now});notice(e.message)}}
         else notice(stage+' · '+(next?.name||'Stage closed'))
       }
       if(view==='rave') $('#lineupStatus').textContent=t<0?'Starts in '+clock(Math.ceil(-t)):['North','South'].map(stage=>stage+' · '+(festival.current.get(stage)?.name||'Off air')).join('   /   ')+' · '+clock(t)

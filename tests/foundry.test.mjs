@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {identity,Battle,Festival} from '../src/session.js'
-import {roster,appendIdentity,portableIdentity,turnSelection,genreMatches} from '../src/foundry.js'
+import {roster,appendIdentity,portableIdentity,parsePortableIdentity,turnSelection,genreMatches} from '../src/foundry.js'
 const createBattle=(extra={})=>new Battle({names:['Human A','Human B'],seconds:10,now:0,hits:0,technical:true,...extra})
 
 test('founding roster retains both legacy profiles and adds six named creative profiles',()=>{
@@ -97,4 +97,18 @@ test('festival validation and monotonic stage changes preserve held/skipped slot
  const g=new Festival()
  for(let i=0;i<48;i++)g.add(i%2?'North':'South','p'+i,'human',10,0)
  assert.throws(()=>g.add('North','extra','agent',10,0))
+})
+
+test('portable manifest file parsing refuses duplicate decoded identity fields',()=>{
+ const text=JSON.stringify(portableIdentity(roster()[0]))
+ assert.deepEqual(parsePortableIdentity(text),roster()[0])
+ assert.throws(()=>parsePortableIdentity(text.replace('"role":','"role":"human","role":')),/Duplicate/)
+ assert.throws(()=>parsePortableIdentity(text.replace('"role":','"ro\\u006ce":"human","role":')),/Duplicate/)
+})
+
+test('battle and lineup display labels refuse control and directional spoofing',()=>{
+ for(const char of [10,0x202e,0x2028,0x2067].map(n=>String.fromCodePoint(n))){
+  for(const extra of [{names:['A'+char+'B','C']},{genre:'Jungle'+char+'Other'},{challenge:'Cut'+char+'Blend'}])assert.throws(()=>createBattle(extra),/Invalid/)
+  assert.throws(()=>new Festival().add('North','Host'+char+'Guest','human',10,0))
+ }
 })

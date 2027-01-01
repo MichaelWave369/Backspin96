@@ -1,5 +1,7 @@
 import {DJs} from './agent.js'
 import {identity} from './session.js'
+import {strictJson} from './bounded-json.js'
+export const parsePortableIdentity=text=>identity(strictJson(text,16384))
 
 // Creative presets are bounded local profiles; the names do not authenticate
 // any human or establish a live model connection.

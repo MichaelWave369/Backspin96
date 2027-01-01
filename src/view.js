@@ -169,13 +169,13 @@ export function meters(mix,animate){
   const el=$('#'+id),d=mix.decks[id]
   if(!d.track)continue
   const measured=d.position+':'+d.level+':'+d.gain+':'+animate+':'+d.token
+  const amount=d.position/d.track.length
+  const seek=el.querySelector('[data-param=seek]')
+  if(seek!==document.activeElement||!seek.matches(':active'))seek.value=amount
   if(el.dataset.measured===measured) continue
   el.dataset.measured=measured
   const s=d.position/d.track.rate
-  const amount=d.position/d.track.length
   el.querySelector('time').textContent=clock(s)+'.'+Math.floor(10*(s%1))
-  const seek=el.querySelector('[data-param=seek]')
-  if(seek!==document.activeElement||!seek.matches(':active'))seek.value=amount
   el.querySelector('.head').style.left=100*amount+'%'
   if(animate)el.querySelector('.vinyl-label').style.transform='rotate('+(s*200)+'deg)'
   const level=d.level*d.gain*d.gain

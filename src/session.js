@@ -15,9 +15,10 @@ export class Ledger {
   }
 }
 export class Battle {
-  constructor({names,genre,challenge,seconds,technical,now,hits,mode='battle'}){
-    if(!Number.isInteger(seconds)||seconds<10||seconds>900||!Array.isArray(names)||names.length!==2||!names.every(n=>typeof n==='string'&&n.trim()&&n.length<=80)||!Number.isFinite(now)||now<0||!Number.isSafeInteger(hits)||hits<0||!['battle','cooperative'].includes(mode)) throw Error('Invalid round')
-    Object.assign(this,{names:[...names],genre,challenge,seconds,technical:!!technical&&mode==='battle',mode,now,hits,lastSample:now,
+  constructor({names,genre='',challenge='Freestyle',seconds,technical,now,hits,mode='battle'}){
+    const label=(value,max,empty=false)=>typeof value==='string'&&value.length<=max&&(empty||!!value.trim())&&!/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(value)
+    if(!Number.isInteger(seconds)||seconds<10||seconds>900||!Array.isArray(names)||names.length!==2||!names.every(n=>label(n,80))||!label(genre,80,true)||!label(challenge,80)||!Number.isFinite(now)||now<0||!Number.isSafeInteger(hits)||hits<0||!['battle','cooperative'].includes(mode)) throw Error('Invalid round')
+    Object.assign(this,{names:names.map(n=>n.normalize('NFC').trim()),genre:genre.trim(),challenge:challenge.trim(),seconds,technical:!!technical&&mode==='battle',mode,now,hits,lastSample:now,
       voters:new Set(),votes:[0,0],over:[0,0],timing:[{sum:0,count:0},{sum:0,count:0}],
       coverage:[0,0],unattributed:0,finished:null})
   }
@@ -45,7 +46,7 @@ export class Battle {
   vote(name,i){
     if(this.mode!=='battle'||!this.finished||typeof name!=='string')return false
     const id=name.normalize('NFC').trim().toLowerCase()
-    if(!id||id.length>40||/[\p{Cc}\p{Cf}]/u.test(id)||this.voters.size>=4096||this.voters.has(id)||![0,1].includes(i)) return false
+    if(!id||id.length>40||/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(id)||this.voters.size>=4096||this.voters.has(id)||![0,1].includes(i)) return false
     this.voters.add(id); this.votes[i]++
     return true
   }
@@ -65,7 +66,7 @@ export class Festival {
   constructor(){this.slots=[];this.current=new Map();this.lastTime=-Infinity}
   reset(){this.current.clear();this.lastTime=-Infinity}
   add(stage,name,role,duration,start,genre=''){
-    const plain=(value,max)=>typeof value==='string'&&value.length<=max&&!/[\p{Cc}\p{Cf}]/u.test(value)
+    const plain=(value,max)=>typeof value==='string'&&value.length<=max&&!/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(value)
     if(!plain(name,40)||!name.trim()||!plain(genre,80)||!['human','agent'].includes(role)||!['North','South'].includes(stage)||!Number.isInteger(duration)||duration<10||duration>7200||!Number.isFinite(start)||start<0||this.slots.length>=48) throw Error('Check stage, name, role, genre and set length.')
     const at=Math.max(start,...this.slots.filter(s=>s.stage===stage).map(s=>s.end))
     if(at+duration>86400)throw Error('A stage plan is limited to 24 hours.')
@@ -85,7 +86,7 @@ export class Festival {
 export function identity(raw){
   const required=['name','color','genre','range','philosophy','strategy','fx','role']
   const allowed=new Set([...required,'needs','format'])
-  const clean=k=>typeof raw[k]==='string'&&raw[k].trim()&&raw[k].length<=(k==='name'?40:80)&&!/[\p{Cc}\p{Cf}]/u.test(raw[k])
+  const clean=k=>typeof raw[k]==='string'&&raw[k].trim()&&raw[k].length<=(k==='name'?40:80)&&!/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(raw[k])
   if(!raw||typeof raw!=='object'||Array.isArray(raw)||!required.every(k=>Object.hasOwn(raw,k))||!Object.keys(raw).every(k=>allowed.has(k))
     ||(Object.hasOwn(raw,'format')&&raw.format!=='dj96/1')
     || !['human','agent'].includes(raw.role)||!['cut','blend'].includes(raw.strategy)||!['filter','echo'].includes(raw.fx)
