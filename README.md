@@ -4,7 +4,7 @@
 
 [Enter the booth](https://michaelwave369.github.io/Backspin96/) · [Classic v1.5.0](https://michaelwave369.github.io/Backspin96/classic/) · [Original MoreBounceLabs studio](https://michaelwave369.github.io/MoreBounceLabs/backspin.html) · [CI](https://github.com/MichaelWave369/Backspin96/actions/workflows/ci.yml)
 
-A local-first DJ instrument for humans and scripted collaborators. Two vinyl decks, two optional layers, a battle mixer and a navigable warehouse run in one browser. This is release candidate 2. Audio stays on the device. Network performance and Quest 3 certification are open work.
+A local-first DJ instrument for humans and scripted collaborators. Two vinyl decks, two optional layers, a battle mixer and a navigable warehouse run in one browser. This is release candidate 3. Audio stays on the device. Network performance and Quest 3 certification are open work.
 
 ## First mix
 
@@ -13,6 +13,15 @@ A local-first DJ instrument for humans and scripted collaborators. Two vinyl dec
 3. Press **Mix to B**. Ion Relay brings in Warehouse Dub using the grid and a short echo send. Touch the mixer or hit **Take over** to reclaim it. **Esc** stops all decks and cancels scheduled actions, including while a dialog is open.
 4. Use the folder icons for your own authorized tracks. Click a title to set the grid, correct BPM, add attribution and label a stem. **Sync** adjusts the pitch slider within ±16%. Check the downbeat by ear.
 5. Choose **REC** for the master audio. Click it again to save. **SetLedger** exports event JSON and can rehearse a take in the current tab. Use Settings for left-handed operation, guest controls, reduced motion, soundcheck and Classic. **?** opens the keyboard guide.
+
+## Crate96: prepare your own library
+
+1. Open **Crate96**, then choose a folder or a batch of authorized local audio files. The index reads file metadata only. Audio is decoded on demand when you choose **Load A/B/C/D**; loading leaves the deck paused.
+2. Search, filter, tag, favorite, queue and build a set. Explicitly save a tab checkpoint or export the portable set receipt. Reconnect the folder before rehearsing after reload; verify the actual recording before play.
+3. Choose **Open catalog** for a versioned metadata-only JSON catalog (see [fictional example](contracts/crate96-catalog.example.json)). Song titles are tentative matches, not recording identity. Explicit IDs and known hashes can help locate local audio. Album/playlist counts are not inferred membership; groups without membership are labeled as such.
+4. Only music supplied through a local file selection can play. Suno song links open the provider's own page; no streaming, download, caching, token access or private catalog publication is performed by Crate96.
+
+The decoded cache has a 512 MiB resident limit, a 48 MiB encoded-file limit and post-decode duration/channel/per-track limits. These are application bounds, not measured browser/process peak RAM guarantees: decoding and worker copies can temporarily consume more memory. Set receipts contain opaque track references, hashes and DJ labels; share only with your consent, since these can correlate recordings. Folder handles, provider metadata and audio are not stored in the set checkpoint.
 
 ## Beyond two decks
 

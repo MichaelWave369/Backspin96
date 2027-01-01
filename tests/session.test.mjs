@@ -259,3 +259,16 @@ test('revoked consent and a human crossfade cancel staged automation before entr
    if(!revoke)assert.equal(mix.cross,.3)
  }
 })
+
+
+test('initial command execution failure releases grant without starting the outgoing deck',()=>{
+ const {s,mix,agent}=booth()
+ mix.ready=true;mix.ctx={currentTime:0,sampleRate:48000}
+ const original=mix.adjust.bind(mix)
+ let once=true
+ mix.adjust=(id,op,v)=>{if(once){once=false;throw Error('synthetic initial audio fault')}return original(id,op,v)}
+ assert.throws(()=>s.run('B',s.dj,8,true),/Initial handoff commands refused/)
+ assert.equal(agent.active,null)
+ assert.equal(mix.decks.A.playing,false);assert.equal(mix.decks.B.playing,false)
+ assert.equal(mix.decks.A.owner,'host');assert.equal(mix.decks.B.owner,'host')
+})

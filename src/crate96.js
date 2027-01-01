@@ -110,31 +110,40 @@ export function windowOf(count,top,height,row=56) {
 }
 
 const positive = (v,max)=>Number.isFinite(v)&&v>0&&v<=max?v:null
+// Compatibility aliases must not silently choose between divergent identities.
+function alias(obj,keys,label){
+  const values=keys.filter(k=>Object.hasOwn(obj??{},k)).map(k=>obj[k])
+  ok(values.length<2||values.every(v=>JSON.stringify(v)===JSON.stringify(values[0])),`Conflicting ${label} aliases.`)
+  return values[0]
+}
 // Only the fields below survive import. URL, artwork, stream and auth fields
 // never become browser requests, playable items or plan entries.
 export function parseCatalog(text){
   const raw=strictJson(text.replace(/^\uFEFF/,''),MAX_JSON)
-  const fmt=raw?.format??raw?.schema??raw?.schema_version??raw?.version
+  const fmt=alias(raw,['format','schema','schema_version','version'],'catalog version')
   ok(['suno-private-catalog/1','backspin96.suno-catalog/1','suno-catalog/1','v1','1',1].includes(fmt),'Unknown catalog version. Expected a supported version 1 file.')
   function group(items,kind,limit){
     ok(Array.isArray(items)&&items.length<=limit,'Missing or oversized '+kind+' list.')
     const seen=new Set()
     return items.map(x=>{
-      const id=x?.provider_id??x?.providerId??x?.[kind+'_id']??x?.id
+      const id=alias(x,['provider_id','providerId',kind+'_id','id'],kind+' ID')
       const title=scalar(x?.title||x?.name)
       ok(validId(id)&&!seen.has(id)&&title,'Invalid or duplicate '+kind+' identity.')
       seen.add(id)
       const base={id,title,artist:scalar(x.artist||x.display_name,80),genre:scalar(x.genre,40),key:scalar(x.key,12)}
       if(kind!=='song'){
-        const entries=x.song_ids??x.songIds??x.songs??x.track_ids??x.tracks??[]
+        const sourceEntries=alias(x,['song_ids','songIds','songs','track_ids','tracks'],'membership')
+        const membershipKnown=sourceEntries!=null
+        const entries=sourceEntries??[]
+        const reportedCount=Number.isSafeInteger(x.count)&&x.count>=0&&x.count<=MAX_FILES?x.count:null
         ok(Array.isArray(entries)&&entries.length<=MAX_FILES,'Invalid membership list.')
-        const members=entries.map(s=>typeof s==='object'?s?.song_id??s?.id:s)
+        const members=entries.map(s=>typeof s==='object'?alias(s,['song_id','id'],'member ID'):s)
         ok(members.every(validId),'Invalid membership identity.')
-        return {...base,members:[...new Set(members)]}
+        return {...base,members:[...new Set(members)],membershipKnown,reportedCount}
       }
-      const sha=x.sha256??x.audio_sha256
+      const sha=alias(x,['sha256','audio_sha256'],'audio fingerprint')
       ok(sha==null||sha===''||digest(sha),'Invalid audio fingerprint.')
-      return {...base,bpm:positive(x.bpm,260),duration:positive(x.duration??x.duration_seconds,86400),sha256:sha?.toLowerCase()||''}
+      return {...base,bpm:Number.isFinite(x.bpm)&&x.bpm>=40&&x.bpm<=260?x.bpm:null,duration:positive(x.duration??x.duration_seconds,86400),sha256:sha?.toLowerCase()||''}
     })
   }
   const songs=group(raw.songs,'song',MAX_FILES),albums=group(raw.albums,'album',2000),playlists=group(raw.playlists,'playlist',2000)

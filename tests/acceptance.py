@@ -164,7 +164,14 @@ def check(engine, url):
         assert len(receipt['steps'])==4 and receipt['steps'][0]['bpm']==129
         assert receipt['steps'][0]['sha256']==sha256(pulse['buffer']).hexdigest()
         feed('#readCatalog','contracts/crate96-catalog.example.json')
+        # Catalog entries are sorted by title, not provider order. Inspect
+        # both identities explicitly; a catalog-only song must stay inert.
+        expect(at('#recordInfo')).to_contain_text('Catalog only')
+        expect(at('#recordInfo')).to_contain_text('fixture2')
+        expect(at('#recordInfo .load-bank')).to_have_count(0)
+        at('#crateQuery').fill('Signal 001')
         expect(at('#recordInfo')).to_contain_text('Title candidate')
+        expect(at('#recordInfo')).to_contain_text('fixture1')
         expect(at('#recordInfo .load-bank')).to_have_count(0)
         for key in ['albums','playlists']:
             click('[data-tab='+key+']')

@@ -98,3 +98,22 @@ test('worker job count and duplicate IDs are bounded',async()=>{
  c.jobs.delete(3)
  await assert.rejects(c.analyze({id:2}),/slots/)
 })
+
+
+test('metadata-only provider collections preserve reported count without claiming membership',()=>{
+ const c=parseCatalog(JSON.stringify({format:'backspin96.suno-catalog/1',songs:[],albums:[{id:'a',name:'Album',count:12},{id:'z',name:'Known empty',song_ids:[],count:0}],playlists:[{id:'p',name:'Unknown'}]}))
+ assert.deepEqual(c.albums.map(a=>[a.membershipKnown,a.reportedCount,a.members]),[[false,12,[]],[true,0,[]]])
+ assert.deepEqual([c.playlists[0].membershipKnown,c.playlists[0].reportedCount],[false,null])
+})
+
+test('catalog refuses conflicting version, identity, membership and fingerprint aliases',()=>{
+ const base={format:'suno-private-catalog/1',songs:[],albums:[],playlists:[]}
+ const song={id:'one',title:'Fixture'}
+ for(const item of [{...base,schema:'v1'}, {...base,songs:[{...song,provider_id:'two'}]},
+  {...base,songs:[{...song,sha256:'a'.repeat(64),audio_sha256:'b'.repeat(64)}]},
+  {...base,albums:[{id:'a',title:'Album',song_ids:['one'],tracks:['two']}]},
+  {...base,playlists:[{id:'p',title:'Playlist',songs:[{id:'one',song_id:'two'}]}]}]){
+   assert.throws(()=>parseCatalog(JSON.stringify(item)),/Conflicting/)
+ }
+ assert.equal(parseCatalog(JSON.stringify({...base,songs:[{...song,provider_id:'one',bpm:12}]})).songs[0].bpm,null)
+})

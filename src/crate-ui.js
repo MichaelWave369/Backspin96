@@ -143,7 +143,7 @@ export function installLibrary({crate,m,s,actions,enable,notice,paint,ui,save,st
     }
     const [start,end]=windowOf(visible.length,list.scrollTop,list.clientHeight||360)
     space.innerHTML=visible.slice(start,end).map((r,i)=>{
-      const pos=i+start, tag=tab==='songs'?match(r).status:r.members?r.members.length+' entries':r.step?r.transition:r.key||r.genre||'—'
+      const pos=i+start, tag=tab==='songs'?match(r).status:r.members?(r.membershipKnown?r.members.length+' refs':r.reportedCount==null?'Membership unavailable':r.reportedCount+' reported'):r.step?r.transition:r.key||r.genre||'—'
       return `<button class="record-line" style="top:${pos*56}px" data-pos="${pos}" aria-pressed="${pos===selected}" tabindex="${pos===selected?0:-1}">
         <span>${r.star?'★':String(pos+1).padStart(2,'0')}</span>
         <span><b>${esc(r.title)}</b><small>${esc(r.step?r.dj:r.artist||r.bin||r.genre||(r.ref?'Local file':'Metadata'))}</small></span>
@@ -178,6 +178,10 @@ export function installLibrary({crate,m,s,actions,enable,notice,paint,ui,save,st
     }
     const header=`<span class="shelf-kicker">${esc(tabNames[tab])} / ${selected+1}</span><h3>${esc(r.title)}</h3>`
     if(r.members){
+      if(!r.membershipKnown){
+        detail.innerHTML=header+`<p>${r.reportedCount==null?'Track count unavailable.':r.reportedCount+' tracks reported.'} Membership was not included in this catalog. No song identities inferred.</p>`
+        return
+      }
       const known=r.members.filter(id=>cat.byId.has(id))
       detail.innerHTML=header+`<p>${known.length} song references in this catalog. ${r.members.length-known.length} unresolved.</p>`+btn('members','View songs',!known.length)
       return

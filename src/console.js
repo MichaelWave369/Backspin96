@@ -218,11 +218,10 @@ export class Console96 {
     this.agent.grant(dj,[from,to],dj.needs,this.now)
     if(!plan.every(c=>this.agent.submit(c,this.now))){this.agent.stop(this.now,'invalid plan');throw Error('Plan refused.')}
     this.recovery={id:to,low:b.low,filter:b.filter,echo:b.echo,tempo:b.tempo,cross:this.m.cross}
-    if(start){
-      try{this.action(from,'play',true,'host-approved scripted start',true)}
-      catch(err){this.agent.stop(this.now,'execution');if(a.playing)this.m.play(from,false);throw err}
-    }
+    // Apply initial commands first. tick records and releases on an execution
+    // fault instead of throwing; a released grant must never start a deck.
     this.agent.tick(this.now)
+    if(!this.agent.active)throw Error('Initial handoff commands refused.')
     const entry=plan.find(c=>c.op==='play')
     if(this.agent.active&&this.m.ready&&this.m.nodes){
       try{
@@ -240,6 +239,10 @@ export class Console96 {
     }else if(entry&&this.agent.active&&this.m.ready&&entry.at>this.now){
       this.armedStart=entry
       this.m.post(b,'play',true,Math.round(entry.at*this.m.ctx.sampleRate))
+    }
+    if(start && this.agent.active){
+      try{this.action(from,'play',true,'host-approved scripted start',true)}
+      catch(err){try{this.agent.stop(this.now,'execution')}finally{if(a.playing)this.m.play(from,false)}throw err}
     }
     if(this.agent.active)this.notice(dj.name+' · '+dj.philosophy)
     this.paint()
