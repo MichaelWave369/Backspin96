@@ -1,0 +1,29 @@
+{
+  "schema": "phi.entertainment.venue/1",
+  "venueId": "backspin96.nightclub",
+  "revision": "rc2-venue-1",
+  "application": "Backspin96",
+  "publisherLabel": "MichaelWave369",
+  "title": "Backspin96 Nightclub",
+  "category": "nightclub",
+  "entry": "https://michaelwave369.github.io/Backspin96/",
+  "launchMode": "human-browser-navigation",
+  "capabilities": [
+    "venue-discovery",
+    "local-human-dj",
+    "local-scripted-dj",
+    "manual-advisory-review"
+  ],
+  "authority": "none",
+  "status": "candidate-discovery-only",
+  "hostHint": {
+    "application": "HomeBass",
+    "roomId": "afterhours",
+    "status": "proposed"
+  },
+  "source": {
+    "repository": "MichaelWave369/Backspin96",
+    "baselineCommit": "671a2063f0425acd858ad2ea2a04f328de45de82",
+    "classification": "source-inspected"
+  }
+}
