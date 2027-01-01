@@ -266,3 +266,58 @@ select[id^=lib]{max-width:min(52%,280px)}
 #warehouse{width:100%;height:clamp(285px,49vh,650px);background:black;border-radius:8px;margin-top:14px;touch-action:none;cursor:grab;display:block}
 #warehouse:active{cursor:grabbing}
 #venue .row output{margin-left:auto}
+
+/* Infinite Rave369: the dark graphite booth stays legible under phosphor light. */
+:root{--muted:#c2c4ca;--edge:#505157;--coal:#0c0e12}
+body{background:radial-gradient(ellipse at 12% 18%,#18211745,transparent 42%),radial-gradient(ellipse at 88% 24%,#311b4b48,transparent 46%),linear-gradient(165deg,#080a10,#111216 46%,#08090d)}
+header{border-bottom:1px solid #394340;background:linear-gradient(180deg,#16191d,#0e1013);box-shadow:0 8px 28px #0005}
+nav button[aria-pressed=true]{background:linear-gradient(0deg,#baff3e12,transparent 65%)}
+.deck,#mixer{border-color:#53535d;outline:1px solid #080a0e;outline-offset:1px}
+.deck:before,.deck:after,#mixer:before,#mixer:after{content:"";position:absolute;width:6px;height:6px;border:1px solid #696b73;border-radius:50%;background:linear-gradient(45deg,#272a31 42%,#757880 46%,#757880 54%,#272a31 58%);pointer-events:none;top:5px}
+.deck:before,#mixer:before{left:5px}.deck:after,#mixer:after{right:5px}
+.badge{box-shadow:0 0 0 1px #000a,inset 0 0 0 2px #ffffff26}
+.glass{border-color:#020306;background:repeating-linear-gradient(0deg,transparent 0 3px,#ffffff03 3px 4px),linear-gradient(132deg,#ffffff08,transparent 45%),#080b10;box-shadow:inset 0 2px 8px #000,0 1px 0 #ffffff29}
+.bpm{text-shadow:0 0 12px color-mix(in srgb,var(--accent) 28%,transparent)}
+.wave{border-top:1px solid #282c36;border-bottom:1px solid #282c36;background:repeating-linear-gradient(0deg,#8ca8c317 0 1px,transparent 1px 25%),repeating-linear-gradient(90deg,#8ca8c314 0 1px,transparent 1px 12.5%)}
+.transport button,.bank button{border-radius:4px}
+.transport .play{box-shadow:inset 0 1px 0 #fff6,0 3px 0 #0b0d10,0 0 12px color-mix(in srgb,var(--accent) 18%,transparent)}
+.rail{border-left:3px solid var(--acid);border-right-color:#514466}
+#stop{background:#281c23;border:1px solid #86515b;border-radius:5px;padding:7px 11px;font-weight:bold}
+#stop:not(:disabled):hover{color:#fff;background:#512b36;border-color:#ff9393}
+#warehouse:focus-visible,select:focus-visible,button:focus-visible,.wave:focus-within{outline:3px solid #f6ffcb;outline-offset:3px}
+.venue-title{gap:16px;padding:4px 0 12px;border-bottom:1px solid #48494e}
+.venue-kicker{display:block;color:var(--acid);font:bold .65rem var(--mono);letter-spacing:.17em;margin-bottom:4px}
+.venue-selector{align-items:center;padding:8px 0;margin-bottom:0}
+.venue-selector select{max-width:100%;font-weight:600}
+#panels .venue-selector p{flex:1 1 200px;margin:0}
+#warehouse{border:1px solid #51535d;box-shadow:0 0 0 3px #111318,inset 0 0 16px #0009}
+#venue .row{gap:12px}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:#d7d8dd;box-shadow:0 1px 4px #0008}
+input.vertical::-moz-range-thumb{width:38px;height:23px;border:1px solid #090a0e;border-radius:4px;background:linear-gradient(#73757c,#23252a 45%,#f1f1f1 46% 54%,#292b2f 55%)}
+input.cross::-moz-range-thumb{width:26px;height:40px;border:1px solid #090a0e;border-radius:4px;background:linear-gradient(90deg,#73757c,#23252a 45%,#f1f1f1 46% 54%,#292b2f 55%)}
+@media(max-width:630px){
+ body.mirror #cabinet{grid-template-areas:"b" "mix" "a"}
+ .transport button{min-height:46px}
+ .bank button{min-height:42px}
+ #venue .row button,#venue .row select{min-height:44px}
+ #panels .venue-selector p{flex-basis:100%}
+ #stop{min-height:44px}
+}
+@media(prefers-contrast:more){
+ :root{--edge:#888b94;--muted:#f1f1f2}
+ .deck,#mixer,#panels,.rail,button,select{border-color:#888b94}
+ .meta small,footer,#line,.scale,.rotary output{color:#e1e2e4}
+}
+@media(forced-colors:active){
+ .disc,.ring,.grip,.meter{forced-color-adjust:none}
+ .deck,#mixer,#panels{border:1px solid CanvasText}
+ button:focus-visible,#warehouse:focus-visible,.wave:focus-within{outline-color:Highlight}
+}
+
+/* Keep the primary emergency stop reachable as the console scrolls. */
+footer{position:sticky;bottom:0;z-index:5;background:#111317;border:1px solid #45454d;border-radius:7px;box-shadow:0 -3px 14px #0008;padding:7px 10px}
+footer>div{flex-wrap:wrap}
+footer a{padding:6px;font-weight:600}
+#manualText{background:#11151a;color:#edf0f1;border:1px solid #77858e;border-radius:5px;line-height:1.45;padding:8px}
+#manualText:focus-visible{outline:3px solid #f6ffcb;outline-offset:2px}
+@media(max-width:630px){footer{gap:3px;padding:5px 8px}footer>div{gap:3px}footer>div:last-child{justify-content:space-between}footer a{font-size:.74rem;padding:5px 2px}}
