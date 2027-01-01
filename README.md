@@ -45,5 +45,6 @@ On Windows, use `py -3 -m http.server 8096 --bind 127.0.0.1 --directory dist`. O
 - [Visual system and Spatial96 venues](docs/DESIGN.md)
 - [AgentDeck protocol](docs/AGENTDECK.md) · [Types](contracts/backspin96.d.ts) · [Schema](contracts/agentdeck.schema.json)
 - [Ecosystem audit and network roadmap](docs/INTEGRATIONS.md)
+- [Commit-pinned ecosystem compatibility and local review desk](docs/B06_B07_INTEGRATION_REVIEW.md)
 
 [MIT](LICENSE) for this project. The [original MIT notice](classic/LICENSE) is retained. No grant for music you import is implied.
