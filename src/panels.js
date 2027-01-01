@@ -14,7 +14,7 @@ const action=(key,text,attr='')=>`<button data-action="${key}" ${attr}>${text}</
 const val=id=>$('#'+id).value.trim()
 const listIds=decks.map(k=>'<option>'+k+'</option>').join('')
 const rules='Audience votes and optional technical points are separate, never added. Technical points require at least 80% of the turn covered by counter samples no more than 500 ms apart: one for zero observed overs with no ambiguous counter deltas, one for mean sampled grid error of 60 ms or less. These are approximate shared-output indicators, not artistry or professional audio certification.'
-export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,guard,paint}){
+export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,guard,paint,stop}){
   const modal=$('#modal'),body=$('#dialogBody'),panel=$('#panels')
   let view='booth',trackId='A',wake=null,room=null,festival=new Festival(),team=['Host','Guest']
   let sides=[],round=-1,kind='Human vs agent',startTime=0,watch='North',access='Private',moderated=false
@@ -387,7 +387,7 @@ export function installPanels({s,m,crate,options,prefs,pick,save,notice,enable,g
         festival.reset();startTime=s.now+wait;s.live=true;s.cheers=0
         s.log.push('event-start',{startTime,watch,access,venues:{...stageRoom},slots:structuredClone(festival.slots)})
       }
-      if(k==='eventStop'){host();s.stop();cancel();notice('Event ended and all decks stopped.')}
+      if(k==='eventStop'){host();stop();notice('Event ended and all decks stopped.')}
       if(k==='moderate'){host();moderated=!moderated;s.log.push('moderation',{moderated})}
       if(k==='clap'&&!moderated&&s.live){s.cheers++;s.log.push('cheer',{time:s.now})}
       rerender();paint()

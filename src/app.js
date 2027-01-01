@@ -114,7 +114,7 @@ $('#pick').onchange=guard(async e=>{
  } else notice('Added to crate. Use the track title to load it when ready.')
  ui.rerender()
 })
-ui=installPanels({s,m,crate,options,prefs,pick,save,notice,enable,guard,paint})
+ui=installPanels({s,m,crate,options,prefs,pick,save,notice,enable,guard,paint,stop})
 const library=installLibrary({crate,m,s,actions,enable,notice,paint,ui,save,stop})
 // An activation that began before a stop must not restart a deck on release.
 let pointerEpoch,spaceEpoch
@@ -285,6 +285,7 @@ function render(t){
 }
 setInterval(()=>{if(!s.agent.active&&!s.transfer&&!s.capture&&!s.replay)return;try{s.tick()}catch(e){s.agent.stop(m.time,'fault');s.replay=null;warn(e)}},12)
 window.addEventListener('resize',()=>{for(const id of ['A','B'])wave(id,m.decks[id])})
+window.addEventListener('pagehide',stop)
 window.addEventListener('beforeunload',e=>{if(m.recorder||Object.values(m.decks).some(d=>d.playing)){e.preventDefault();e.returnValue=''}})
 prefs()
 requestAnimationFrame(render)
