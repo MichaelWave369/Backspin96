@@ -26,6 +26,7 @@ export class Console96 {
       receipt:r=>{
         this.log.push('receipt',r)
         if(r.status==='released'){
+          mix.clearParameters()
           if(this.armedStart){
             const d=mix.decks[this.armedStart.deck]
             mix.post(d,'abort')
@@ -43,6 +44,22 @@ export class Console96 {
           this.paint()
         }
       }})
+    this.agent.reflect=(c,name)=>{
+      const d=mix.decks[c.deck]
+      if(c.op==='play'){
+        this.armedStart=null
+        d.playing=true
+        this.onStarted?.(d.id,d.track)
+      }else if(c.op==='cross')mix.cross=c.value
+      else d[c.op]=c.value
+      const id=c.op==='cross'?'Mix':c.deck
+      this.log.push('command',{id,op:c.op,value:c.value,actor:name,time:c.at,owner:'agent',clock:'audio',track:d.track?.id})
+      if(this.capture&&c.at>=this.capture.start){
+        this.capture.moves.push({at:c.at-this.capture.start,id,op:c.op,v:c.value})
+        if(this.capture.moves.length>=4096)this.takeEnd()
+      }
+      this.paint(id,c.op)
+    }
   }
   get now(){return this.m.time}
   snapshot(){
@@ -86,6 +103,7 @@ export class Console96 {
   }
   assign(id,owner,delay=0){
     if(!decks.includes(id)||!['host','guest'].includes(owner))throw Error('Bad handover')
+    if(delay&&this.agent.active)throw Error('Wait for the active handoff or take over first.')
     if(delay){this.transfer={at:this.now+delay,id,owner};this.log.push('scheduled-owner',this.transfer);return}
     this.transfer=null
     this.agent.stop(this.now)
@@ -206,7 +224,20 @@ export class Console96 {
     }
     this.agent.tick(this.now)
     const entry=plan.find(c=>c.op==='play')
-    if(entry&&this.agent.active&&this.m.ready&&entry.at>this.now){
+    if(this.agent.active&&this.m.ready&&this.m.nodes){
+      try{
+        this.agent.dispatchAudio(()=>this.now,c=>{
+          if(c.op==='play'){
+            this.armedStart=c
+            this.m.post(b,'play',true,Math.round(c.at*this.m.ctx.sampleRate))
+          }else this.m.armParameter(c)
+        })
+      }catch(e){
+        this.agent.stop(this.now,'execution')
+        if(start)this.m.play(from,false)
+        throw e
+      }
+    }else if(entry&&this.agent.active&&this.m.ready&&entry.at>this.now){
       this.armedStart=entry
       this.m.post(b,'play',true,Math.round(entry.at*this.m.ctx.sampleRate))
     }

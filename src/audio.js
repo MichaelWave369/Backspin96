@@ -236,6 +236,32 @@ export class Mixer {
     this.post(d,'unload')
   }
   smooth(param,value) { param.setTargetAtTime(value,this.time,.009) }
+  // Only the host dispatches a validated, finite built-in transition.
+  // Use actual AudioParam automation instead of racing display callbacks.
+  armParameter(c){
+    const n=this.nodes[c.deck]
+    const arm=(param,value)=>{
+      if(!this.automated)this.automated=new Set()
+      this.automated.add(param)
+      param.setTargetAtTime(value,c.at,.009)
+    }
+    if(c.op==='cross'){
+      const {a,b}=equalPowerGains(c.value)
+      for(const id of decks)arm(this.nodes[id].x.gain,left(id)?a:b)
+    }else if(c.op==='low')arm(n.low.gain,c.value)
+    else if(c.op==='echo')arm(n.send.gain,c.value*.86)
+    else if(c.op==='filter'){
+      const hz=filterFrequencies(c.value)
+      arm(n.hp.frequency,hz.highpassHz);arm(n.lp.frequency,hz.lowpassHz)
+    }else throw Error('Unsupported audio-clock operation.')
+  }
+  clearParameters(){
+    if(!this.automated?.size)return
+    for(const param of this.automated)param.cancelScheduledValues(this.time)
+    this.automated.clear()
+    this.fade(this.cross)
+    for(const id of decks)for(const op of ['low','filter','echo'])this.adjust(id,op,this.decks[id][op])
+  }
   fade(value) {
     this.cross=clamp(value,-1,1)
     const {a,b}=equalPowerGains(this.cross)
@@ -277,6 +303,7 @@ export class Mixer {
     this.post(d,'seek',d.position)
   }
   stop(){
+    this.clearParameters()
     for(const d of Object.values(this.decks)) {
       if(this.ready&&d.track) this.play(d.id,false)
       d.playing=false;d.level=0

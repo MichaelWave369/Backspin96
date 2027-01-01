@@ -33,7 +33,8 @@ export class AgentDeck {
     if(!this.active?.caps.includes('inspect')) return null
     return {tracks:catalog(this.tracks),decks:this.active.decks.map(id=>{
       const d=this.state[id]
-      return {id,playing:d.playing,position:d.position,bpm:effective(d),gain:d.gain,track:d.track?.approved?d.track.id:null}
+      if(!d.track?.approved)return {id,track:null}
+      return {id,playing:d.playing,position:d.position,bpm:effective(d),gain:d.gain,track:d.track.id}
     })}
   }
   grant(dj,ids,caps,now) {
@@ -91,17 +92,36 @@ export class AgentDeck {
     this.receipt({status:'scheduled',time:now,command:c})
     return true
   }
+  // Unlike arbitrary or imported proposals, a built-in transition can be sent
+  // to Web Audio in advance. Only the host can mark the frozen queue objects.
+  dispatchAudio(clock,send){
+    const a=this.active
+    if(!a?.crossScope||a.kind==='manual-proposal'||a.dispatched)throw Error('No built-in plan.')
+    a.dispatched=new Set()
+    for(const c of this.queue){
+      const now=clock()
+      if(this.allowed(c,now)||now>=c.at)throw Error('Cannot schedule a stale handoff.')
+      send(c)
+      a.dispatched.add(c)
+      this.receipt({status:'audio-dispatched',time:now,id:c.id,at:c.at})
+    }
+  }
   tick(now) {
     if(!this.active) return
     if(now>=this.active.end) return this.stop(now,'expired')
     while(this.queue.length && this.queue[0].at<=now) {
       const c=this.queue.shift()
-      let reason=this.allowed(c,now)
+      const sent=this.active.dispatched?.has(c)
+      // No late command is sent. For dispatched events, reconcile the
+      // display only, rechecking the binding and grant before each readback.
+      let reason=this.allowed(c,sent?c.at:now)
       if(!reason) {
-        try { this.apply(c,this.active.name) }
-        catch { reason='execution' }
+        try {
+          if(sent)this.reflect(c,this.active.name)
+          else this.apply(c,this.active.name)
+        }catch { reason='execution' }
       }
-      this.receipt({id:c.id,status:reason?'missed':'executed',reason,time:now,deltaMs:Math.round((now-c.at)*1000)})
+      this.receipt({id:c.id,status:reason?'missed':sent?'clock-elapsed':'executed',reason,time:now,deltaMs:Math.round((now-c.at)*1000)})
       if(reason) {this.stop(now,reason);return}
     }
     if(!this.queue.length) this.stop(now,'complete')

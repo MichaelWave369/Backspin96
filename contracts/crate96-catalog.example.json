@@ -1,0 +1,37 @@
+{
+  "format": "suno-private-catalog/1",
+  "songs": [
+    {
+      "id": "fixture1",
+      "title": "Signal 001",
+      "artist": "Test bench",
+      "genre": "Breaks",
+      "key": "8A",
+      "bpm": 128,
+      "duration": 5
+    },
+    {
+      "id": "fixture2",
+      "title": "Second example"
+    }
+  ],
+  "albums": [
+    {
+      "id": "album1",
+      "title": "Bench collection",
+      "song_ids": [
+        "fixture1",
+        "fixture2"
+      ]
+    }
+  ],
+  "playlists": [
+    {
+      "id": "list1",
+      "title": "Cue check",
+      "song_ids": [
+        "fixture1"
+      ]
+    }
+  ]
+}

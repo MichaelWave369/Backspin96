@@ -241,10 +241,10 @@ h1{letter-spacing:-.045em;-webkit-text-stroke:.02em}
 .jog-zone{padding-block:3%}
 .speed input.vertical{margin-block:5px}
 .agent-open i:first-child{width:25px;height:25px}
-@media(min-width:1001px) and (max-height:840px){
+@media(min-width:1001px) and (max-height:1030px){
  .bar{height:60px}main{padding:14px 0 0}.deck{padding:13px 18px}
  .wave{height:45px}.glass{margin-top:10px}
- .disc{width:min(100%,37vh);min-width:min(100%,235px)}
+ .disc{width:min(100%,max(218px,calc(100vh - 557px)),36vh);min-width:min(100%,218px)}
  .jog-zone{padding-block:2%}
  .arm{width:26%;right:0}
  .banks{margin-top:9px}.transport button{height:38px}

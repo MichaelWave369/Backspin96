@@ -74,15 +74,21 @@ function prefs(){
   document.body.classList.toggle('mirror',options.mirror)
   document.body.classList.toggle('reduced',options.reduced)
 }
+let pending=0
 async function enable(){
   const epoch=actions.capture()
-  if(!m.ready||m.ctx.state!=='running')await m.enable()
+  if(!m.ready||m.ctx.state!=='running'){
+    if(pending)throw Error('Audio is starting. Please wait or take over.')
+    pending++;paint()
+    try{await m.enable()}finally{if(epoch===actions.capture()){pending--;paint()}}
+  }
   actions.check(epoch)
   $('#statusDot').classList.add('on')
   $('#audioState').textContent='Audio on'
   $('#engineState').textContent=(m.ctx.sampleRate/1000)+' kHz  ·  Local only'
 }
-let pickId='A',pickEpoch=0
+let pickId='A',pickEpoch
+$('#pick').oncancel=()=>{pickEpoch=undefined}
 function pick(id){
  if(s.human!=='host')throw Error('Only the host imports audio.')
  pickId=id;pickEpoch=actions.capture()
@@ -90,14 +96,19 @@ function pick(id){
  $('#pick').click()
 }
 $('#pick').onchange=guard(async e=>{
- const file=e.target.files[0],id=pickId
- if(!file||pickEpoch!==actions.capture())return
+ const file=e.target.files[0],id=pickId,opened=pickEpoch
+ pickEpoch=undefined
+ if(!file||s.human!=='host'||(opened!=null&&opened!==actions.capture()))return
  await enable()
  notice('Decoding locally · the current track can keep playing.')
  const epoch=actions.capture()
- const track=await crate.import(file,m.ctx,{check:()=>actions.check(epoch)})
+ const token=m.decks[id].token
+ let track
+ pending++;paint()
+ try{track=await crate.import(file,m.ctx,{check:()=>actions.check(epoch)})}
+ finally{if(epoch===actions.capture()){pending--;paint()}}
  actions.check(epoch)
- if(s.human==='host'&&!m.decks[id].playing&&!s.battleActive) {
+ if(s.human==='host'&&token===m.decks[id].token&&!m.decks[id].playing&&!s.agent.active&&!s.live&&!s.replay&&!s.battleActive) {
    s.action(id,'select',track.id)
    notice('Loaded on '+id+' · '+track.name)
  } else notice('Added to crate. Use the track title to load it when ready.')
@@ -125,7 +136,7 @@ document.addEventListener('click',e=>{
 },true)
 function stop(){
   library.cancel()
-  actions.invalidate()
+  actions.invalidate();pending=0;paint()
   clearManual()
   s.commons.permit(false);s.stop();ui.cancel();notice('All decks, effects and scheduled performances stopped.')
 }
@@ -232,7 +243,11 @@ for(const disc of $$('.disc')){
 }
 document.addEventListener('keydown',guard(async e=>{
  if(e.code==='Escape'){e.preventDefault();stop();if(modal.open)modal.close();if(manualDialog.open)manualDialog.close();if(library.modal.open)library.modal.close();return}
- if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||modal.open||manualDialog.open||library.modal.open)return
+ if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return
+ if(e.key.toLowerCase()==='x'&&!e.target.matches('input,select,textarea,[contenteditable]')){
+   $('#override').click();return
+ }
+ if(modal.open||manualDialog.open||library.modal.open)return
  if(e.target.matches('input,select,textarea,[contenteditable]'))return
  const key=e.key.toLowerCase()
  if(key==='?' )return ui.show('keys')
@@ -241,7 +256,6 @@ document.addEventListener('keydown',guard(async e=>{
  if(['a','s','k','l'].includes(key))return deckAction(['a','s'].includes(key)?'A':'B',['a','k'].includes(key)?'play':'cue')
  if('12345678'.includes(key)&&key.length===1)return s.hot(+key<=4?'A':'B',(+key-1)%4,e.shiftKey)
  if(['[',']','\\'].includes(key))s.action('Mix','cross',key==='['?-1:key===']'?1:0)
- if(key==='x')$('#override').click()
 }))
 let last=0
 function render(t){
@@ -254,7 +268,7 @@ function render(t){
    $('#mode').textContent=s.agent.active?.kind==='manual-proposal'?'MANUAL PLAN':s.agent.active?'MIXING':'SCRIPTED'
    $('#handoff').disabled=!!(s.agent.active||s.replay||s.human!=='host')
    $('#handoff span').textContent=s.agent.active?'Mixing…':'Mix to '+target()
-   $('#override').disabled=!(s.agent.active||s.replay||s.human==='guest'||s.transfer||s.battleActive||s.live||Object.values(m.decks).some(d=>d.owner==='guest'))
+   $('#override').disabled=!(pending||s.agent.active||s.replay||s.human==='guest'||s.transfer||s.battleActive||s.live||Object.values(m.decks).some(d=>d.owner==='guest'||d.playing))
    ui.update()
  }
  if(t-last<(options.reduced?140:28))return
