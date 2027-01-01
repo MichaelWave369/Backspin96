@@ -4,7 +4,7 @@
 
 [Enter the booth](https://michaelwave369.github.io/Backspin96/) · [Classic v1.5.0](https://michaelwave369.github.io/Backspin96/classic/) · [Original MoreBounceLabs studio](https://michaelwave369.github.io/MoreBounceLabs/backspin.html) · [CI](https://github.com/MichaelWave369/Backspin96/actions/workflows/ci.yml)
 
-A local-first DJ instrument for humans and scripted collaborators. Two vinyl decks, two optional layers, a battle mixer and a navigable warehouse run in one browser. This is release candidate 4. Audio stays on the device. Network performance and Quest 3 certification are open work.
+A local-first DJ instrument for humans and scripted collaborators. Two vinyl decks, two optional layers, a battle mixer and a navigable warehouse run in one browser. This is release candidate 5. Audio stays on the device. Network performance and Quest 3 certification are open work.
 
 ## First mix
 
@@ -32,6 +32,10 @@ The decoded cache has a 512 MiB resident limit, a 48 MiB encoded-file limit and 
 - **Auto mix:** choose Profile, one-beat cut, 4-, 8- or 16-beat blend; choose destination A/B and whether to require, attempt, or disable tempo match. Preview, then explicitly Run reviewed mix once. Tempo matching is bounded to ±16%, uses nominal/estimated BPM and an estimated outgoing grid; neither phase lock nor key-lock is guaranteed. Unknown/out-of-range required sync is refused. Existing per-track consent and all-deck crossfader ownership are unchanged.
 
 All new settings and pad effects are local host controls, not new agent or Commons capabilities. Stop all, Esc, pagehide and event termination remain global cancellation boundaries. No provider, media fetching, model or VR hardware changes.
+
+## Phrase Lab
+
+Choose deck A or B in the host-only Phrase Lab. Jump by 1, 4 or 16 source beats in either direction; mark a downbeat and store the nearest beat into a selected hot cue. Sculpt complete loops from 1/4 to 32 beats, halve or double without changing the loop start, or exit the loop. Tap source BPM at zero pitch and separately apply a fresh, steady estimate. Beat-grid controls are nominal rather than phase-lock certified; loop exit is not slip mode. See [RC5 details](docs/PHRASE_LAB_RC5.md).
 
 ## Beyond two decks
 
