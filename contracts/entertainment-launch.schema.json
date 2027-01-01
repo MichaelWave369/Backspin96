@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PHI369 entertainment venue portable fictional launch request",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "sourceLabel",
+    "roomId",
+    "venueId",
+    "manifestRevision",
+    "manifestSha256",
+    "requestId",
+    "participation",
+    "intent",
+    "issuedAt",
+    "expiresAt",
+    "authority",
+    "evidence"
+  ],
+  "properties": {
+    "schema": {
+      "const": "phi.entertainment.launch/1"
+    },
+    "sourceLabel": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "roomId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "venueId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "manifestRevision": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "manifestSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "requestId": {
+      "type": "string",
+      "pattern": "^[a-zA-Z0-9_-]{1,64}$"
+    },
+    "participation": {
+      "enum": [
+        "human-visitor",
+        "local-scripted-profile",
+        "external-agent-advisory"
+      ]
+    },
+    "intent": {
+      "enum": [
+        "visit",
+        "local-rehearsal"
+      ]
+    },
+    "issuedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "authority": {
+      "const": "none"
+    },
+    "evidence": {
+      "const": "simulated"
+    }
+  }
+}

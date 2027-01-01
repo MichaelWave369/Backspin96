@@ -162,6 +162,36 @@ def exercise(engine, url):
         page.locator('#text').fill(page.locator('#text').input_value()+' ')
         page.locator('#review').click()
         expect(page.locator('#status')).to_contain_text('Refused')
+        # HomeBass doorway lab is a local, inert portable fixture only.
+        page.get_by_role('link', name='HomeBass doorway lab (fixture)').click()
+        expect(page.locator('#example')).to_be_enabled()
+        page.locator('#role').select_option('external-agent-advisory')
+        page.locator('#intent').select_option('local-rehearsal')
+        page.locator('#example').click()
+        page.locator('#review').click()
+        expect(page.locator('#output')).to_contain_text('REVIEW_ONLY')
+        expect(page.locator('#output')).to_contain_text('"authority": "NONE"')
+        expect(page.locator('#output')).to_contain_text('"sessionCreated": false')
+        exact = page.locator('#text').input_value()
+        with page.expect_download() as handoff:
+            page.locator('#export').click()
+        assert Path(handoff.value.path()).read_text(encoding='utf-8') == exact
+        expect(page.locator('#export')).to_be_disabled()
+        # A changed input cannot inherit a prior review.
+        page.locator('#review').click()
+        forged = json.loads(exact)
+        forged['authority'] = 'grant'
+        page.locator('#text').fill(json.dumps(forged))
+        expect(page.locator('#export')).to_be_disabled()
+        page.locator('#review').click()
+        expect(page.locator('#status')).to_contain_text('Refused')
+        expect(page.locator('#output')).to_be_empty()
+        page.locator('#file').set_input_files({'name':'fixture.json','mimeType':'application/json','buffer':exact.encode()})
+        expect(page.locator('#text')).to_have_value(exact)
+        page.locator('#review').click()
+        expect(page.locator('#output')).to_contain_text('REVIEW_ONLY')
+        page.locator('#clear').click()
+        expect(page.locator('#export')).to_be_disabled()
         assert not faults, faults
         assert not remote, remote
         print(engine.name, browser.version, 'passed', flush=True)
