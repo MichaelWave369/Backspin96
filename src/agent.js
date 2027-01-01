@@ -143,29 +143,79 @@ export function nextBeat(d,now) {
   const beats=(d.position-d.grid)/beatLength(d)+(elapsed+.1)/period
   return now+.1+(Math.ceil(beats)-beats)*period
 }
+// All choices describe one bounded local transition. They are not grants.
+export const AUTO_MIX_MODES=Object.freeze({
+  profile:'DJ profile (default)',cut:'Beat cut (1 beat)',
+  'blend-4':'Short blend (4 beats)','blend-8':'Standard blend (8 beats)','blend-16':'Long blend (16 beats)'
+})
+export const AUTO_SYNC_MODES=Object.freeze({
+  'if-in-range':'Match tempo if supported','required':'Require tempo match','off':'Keep incoming pitch'
+})
+export function normalizeAutoMix(input){
+  if(input===undefined)return Object.freeze({mode:'profile',sync:'if-in-range'})
+  if(!input||typeof input!=='object'||Array.isArray(input)||![Object.prototype,null].includes(Object.getPrototypeOf(input))||!Object.keys(input).every(k=>k==='mode'||k==='sync'))
+    throw Error('Choose a valid auto-mix and auto-sync mode.')
+  const mode=Object.hasOwn(input,'mode')?input.mode:'profile',sync=Object.hasOwn(input,'sync')?input.sync:'if-in-range'
+  if(typeof mode!=='string'||!Object.hasOwn(AUTO_MIX_MODES,mode)||typeof sync!=='string'||!Object.hasOwn(AUTO_SYNC_MODES,sync))
+    throw Error('Choose a valid auto-mix and auto-sync mode.')
+  return Object.freeze({mode,sync})
+}
+const lawfulBpm=n=>finite(n)&&n>=40&&n<=260
+const lawfulPitch=n=>finite(n)&&n>=-16&&n<=16
+function sourceGrid(d,now){
+  return lawfulBpm(d.bpm)&&lawfulPitch(d.tempo)&&finite(d.position)&&d.position>=0&&
+    finite(d.grid)&&d.grid>=0&&finite(d.track?.rate)&&d.track.rate>0&&
+    (d.reportAt==null||(finite(d.reportAt)&&d.reportAt>=0&&d.reportAt<=now))
+}
 // Scripts return proposals only. The host grants a short-lived capability separately.
-export function handover(from,to,dj,now,span=8) {
-  if(!from.track||!to.track||!to.track.approved) throw Error('Approve the incoming track in AgentDeck first.')
-  const at=nextBeat(from,now), period=60/(effective(from)||96)
+export function describeTransition(from,to,dj,now,options,legacySpan=8) {
+  if(!from?.track||!to?.track||!to.track.approved) throw Error('Approve the incoming track in AgentDeck first.')
+  if(!['A','B'].includes(from.id)||!['A','B'].includes(to.id)||from.id===to.id||
+     !finite(now)||now<0||!['cut','blend'].includes(dj?.strategy)||!['echo','filter'].includes(dj?.fx)||
+     !safeApprovalText(dj?.philosophy,160))throw Error('Invalid transition inputs.')
+  const {mode,sync}=normalizeAutoMix(options)
+  if(mode==='profile'&&(!Number.isInteger(legacySpan)||legacySpan<1||legacySpan>16))throw Error('Choose 1–16 beats.')
+  const beats=mode==='profile'?(dj.strategy==='cut'?1:legacySpan):mode==='cut'?1:Number(mode.slice(6))
+  const steps=mode==='cut'||(mode==='profile'&&dj.strategy==='cut')?1:32
+  const gridKnown=sourceGrid(from,now)
+  if(!gridKnown&&(mode!=='profile'||sync==='required'))throw Error('Outgoing tempo or beat grid unknown. Set/correct BPM before this beat-timed mix.')
+  const sourceKnown=lawfulBpm(from.bpm)&&lawfulPitch(from.tempo),incomingKnown=lawfulBpm(to.bpm)
+  const at=gridKnown?nextBeat(from,now):now+.12
+  const period=60/(gridKnown?effective(from):96)
+  let tempoStatus='off',pitch=null
+  if(sync!=='off'){
+    if(!sourceKnown||!incomingKnown)tempoStatus='unknown'
+    else {
+      const pct=(effective(from)/to.bpm-1)*100
+      // Tolerate round-off at the exact +/-16% limit only.
+      if(Math.abs(pct)<=16+1e-10){pitch=clamp(pct,-16,16);tempoStatus='matched'}
+      else tempoStatus='out-of-range'
+    }
+    if(sync==='required'&&tempoStatus!=='matched')
+      throw Error(tempoStatus==='unknown'?'Tempo match required but one deck BPM is unknown.':'Tempo match required but outside the supported ±16% pitch range.')
+  }
   const plan=[]
   function add(op,value,time,why){
     plan.push({v:1,id:'h'+plan.length,deck:to.id,op,value,at:time,deadline:time+.12,why})
   }
   const target=to.id==='B'?1:-1
-  const pct=to.bpm&&effective(from)?(effective(from)/to.bpm-1)*100:0
-  if(Math.abs(pct)<=16 && to.bpm && effective(from)) add('tempo',pct,now,'Match nominal tempos within the pitch range.')
+  if(pitch!==null)add('tempo',pitch,now,'Match nominal tempos within the pitch range.')
   add('cross',-target,now,'Hold the outgoing side until the beat.')
   add('low',-9,now,'Keep the bass lines apart.')
   if(dj.fx==='filter') add('filter',.36,now,'Open with less low end.')
   else add('echo',.2,now,'Give the incoming attack a short tail.')
-  if(!to.playing) add('play',true,at,'Enter on the next grid beat.')
-  const beats=dj.strategy==='cut'?1:span
-  const steps=dj.strategy==='cut'?1:32
+  if(!to.playing) add('play',true,at,gridKnown?'Enter on the next estimated grid beat.':'Enter using the fallback clock; no beat match is established.')
   for(let i=1;i<=steps;i++) {
     const part=i/steps,t=at+period*beats*part
     add('cross',clamp(target*(part*2-1),-1,1),t,dj.philosophy)
     if(i===Math.ceil(steps/2)) add('low',0,t,'Restore incoming bass at the crossover.')
   }
   add(dj.fx,0,at+period*beats,'Leave the incoming deck dry.')
-  return plan
+  if(plan.length>128||plan.some(c=>validate(c)||c.at>now+32||c.deadline>now+60))
+    throw Error('Transition exceeds the bounded command or timing horizon.')
+  return {mode,sync,beats,steps,tempoStatus,pitch,gridStatus:gridKnown?'estimated':'fallback-96',plan}
+}
+// Legacy callers retain the profile-selected blend/cut and optional sync.
+export function handover(from,to,dj,now,span=8,options){
+  return describeTransition(from,to,dj,now,options,span).plan
 }

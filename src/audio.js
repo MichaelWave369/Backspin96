@@ -1,4 +1,5 @@
-import {equalPowerGains, filterFrequencies} from '../classic/audio/mixer-law.js'
+import {equalPowerGains} from '../classic/audio/mixer-law.js'
+import {EQ_KILL_KEYS,bandGain,effectState,validatePerformanceSetting,sampleSpec,fillMorph,MAX_SAMPLE_VOICES} from './performance-dsp.js'
 export const decks = ['A','B','C','D']
 export const clamp = (n,lo,hi) => Math.min(hi,Math.max(lo,n))
 export const other = id => ({A:'B', B:'A', C:'D', D:'C'})[id]
@@ -118,7 +119,8 @@ export class Crate {
 
 export function makeDeck(id){
   return {id,owner:'host',track:null,playing:false,position:0,level:0,tempo:0,
-    low:0,mid:0,high:0,filter:0,echo:0,gain:.86,grid:0,cues:Array(4).fill(null),loop:null,token:0}
+    low:0,mid:0,high:0,killLow:false,killMid:false,killHigh:false,fxPreset:'dry',fxAmount:1,
+    filter:0,echo:0,gain:.86,grid:0,cues:Array(4).fill(null),loop:null,token:0}
 }
 export const effective = d => d.bpm ? d.bpm*(1+d.tempo/100) : 0
 export const beatLength = d => d.bpm ? d.track.rate*60/d.bpm : 0
@@ -248,10 +250,10 @@ export class Mixer {
     if(c.op==='cross'){
       const {a,b}=equalPowerGains(c.value)
       for(const id of decks)arm(this.nodes[id].x.gain,left(id)?a:b)
-    }else if(c.op==='low')arm(n.low.gain,c.value)
-    else if(c.op==='echo')arm(n.send.gain,c.value*.86)
+    }else if(c.op==='low')arm(n.low.gain,bandGain(this.decks[c.deck],'low',c.value,n.low.gain))
+    else if(c.op==='echo')arm(n.send.gain,effectState(this.decks[c.deck],{echo:c.value}).echo*.86)
     else if(c.op==='filter'){
-      const hz=filterFrequencies(c.value)
+      const hz=effectState(this.decks[c.deck],{filter:c.value})
       arm(n.hp.frequency,hz.highpassHz);arm(n.lp.frequency,hz.lowpassHz)
     }else throw Error('Unsupported audio-clock operation.')
   }
@@ -269,16 +271,19 @@ export class Mixer {
   }
   adjust(id,op,v){
     const d=this.decks[id],n=this.nodes?.[id]
+    if(!d)throw Error('Unknown deck.')
+    validatePerformanceSetting(op,v)
     d[op]=v
     if(!n) return
     if(op==='tempo' && d.track) this.post(d,'speed',d.track.rate/this.ctx.sampleRate*(1+v/100))
     if(op==='gain') this.smooth(n.fader.gain,v*v)
-    if(op==='echo') this.smooth(n.send.gain,v*.86)
-    if(['low','mid','high'].includes(op)) this.smooth(n[op].gain,v)
-    if(op==='filter') {
-      const f=filterFrequencies(v)
+    const band=Object.hasOwn(EQ_KILL_KEYS,op)?op:Object.keys(EQ_KILL_KEYS).find(k=>EQ_KILL_KEYS[k]===op)
+    if(band)this.smooth(n[band].gain,bandGain(d,band,d[band],n[band].gain))
+    if(['filter','echo','fxPreset','fxAmount'].includes(op)) {
+      const f=effectState(d)
       this.smooth(n.hp.frequency,f.highpassHz)
       this.smooth(n.lp.frequency,f.lowpassHz)
+      this.smooth(n.send.gain,f.echo*.86)
     }
   }
   setMaster(value) {
@@ -320,21 +325,20 @@ export class Mixer {
       for(const {send} of Object.values(this.nodes)) {send.disconnect(old);send.connect(this.delay)}
     }
   }
-  sample(track,start,frames,rate=1){
-    if(!this.ready || this.voices.size>=12) throw Error('Pad voice limit reached or audio unavailable.')
-    const len=Math.min(Math.round(frames),track.length-start,Math.floor(track.rate*8))
-    if(len<2) throw Error('Choose a longer slice.')
-    const buffer=this.ctx.createBuffer(track.channels.length,len,track.rate)
-    track.channels.forEach((ch,i)=>buffer.copyToChannel(ch.subarray(start,start+len),i))
+  sample(track,start,frames,rate=1,morph=0){
+    if(!this.ready || this.voices.size>=MAX_SAMPLE_VOICES) throw Error('Pad voice limit reached or audio unavailable.')
+    const spec=sampleSpec(track,start,frames,rate,morph)
+    const buffer=this.ctx.createBuffer(track.channels.length,spec.len,track.rate)
+    track.channels.forEach((ch,i)=>fillMorph(buffer.getChannelData(i),ch,start,spec))
     const v=new AudioBufferSourceNode(this.ctx,{buffer,playbackRate:rate})
     const env=this.ctx.createGain(),t=this.time
-    env.gain.setValueAtTime(.85,t)
-    env.gain.linearRampToValueAtTime(0,t+len/(track.rate*rate))
-    v.connect(env).connect(this.pads)
+    env.gain.setValueAtTime(0,t)
+    env.gain.linearRampToValueAtTime(.85,t+Math.min(.004,spec.duration*.25))
+    env.gain.linearRampToValueAtTime(0,t+spec.duration)
     this.voices.add(v)
     v.onended=()=>this.releaseVoice(v,false)
     v.cleanup=()=>{v.disconnect();env.disconnect()}
-    try{v.start()}catch(err){this.releaseVoice(v,false);throw err}
+    try{v.connect(env).connect(this.pads);v.start()}catch(err){this.releaseVoice(v,false);throw err}
   }
   releaseVoice(v,stop=true){
     if(!this.voices.delete(v))return

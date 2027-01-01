@@ -4,7 +4,7 @@
 
 [Enter the booth](https://michaelwave369.github.io/Backspin96/) · [Classic v1.5.0](https://michaelwave369.github.io/Backspin96/classic/) · [Original MoreBounceLabs studio](https://michaelwave369.github.io/MoreBounceLabs/backspin.html) · [CI](https://github.com/MichaelWave369/Backspin96/actions/workflows/ci.yml)
 
-A local-first DJ instrument for humans and scripted collaborators. Two vinyl decks, two optional layers, a battle mixer and a navigable warehouse run in one browser. This is release candidate 3. Audio stays on the device. Network performance and Quest 3 certification are open work.
+A local-first DJ instrument for humans and scripted collaborators. Two vinyl decks, two optional layers, a battle mixer and a navigable warehouse run in one browser. This is release candidate 4. Audio stays on the device. Network performance and Quest 3 certification are open work.
 
 ## First mix
 
@@ -22,6 +22,16 @@ A local-first DJ instrument for humans and scripted collaborators. Two vinyl dec
 4. Only music supplied through a local file selection can play. Suno song links open the provider's own page; no streaming, download, caching, token access or private catalog publication is performed by Crate96.
 
 The decoded cache has a 512 MiB resident limit, a 48 MiB encoded-file limit and post-decode duration/channel/per-track limits. These are application bounds, not measured browser/process peak RAM guarantees: decoding and worker copies can temporarily consume more memory. Set receipts contain opaque track references, hashes and DJ labels; share only with your consent, since these can correlate recordings. Folder handles, provider metadata and audio are not stored in the set checkpoint.
+
+## Battle Mixer performance surface
+
+- **Hamster / Reverse:** flips physical fader orientation without changing the audible mix or canonical A/B automation coordinates. Keyboard bracket cuts follow the visible direction.
+- **EQ kills:** tap High, Mid or Low for A/B to request up to -60 dB shelf/peaking attenuation; tap again to restore the knob. This is not a mathematically perfect three-band isolator. Changing a knob while cut changes the retained value.
+- **FX bank:** Dry removes the overlay (manual knobs stay intact); Echo, High-pass Filter, Low-pass and Wash use the existing bounded filter/echo path. Amount varies the overlay, not gain without a limit. Stop all clears voice/tail activity while retaining chosen controls.
+- **Reverse / Morph:** capture a pad in MashLab. Select the captured pad, then trigger Reverse or a forward/reverse convex blend. Zero is forward, one is reversed. It is not pitch-preserving time stretch or a new stem generator.
+- **Auto mix:** choose Profile, one-beat cut, 4-, 8- or 16-beat blend; choose destination A/B and whether to require, attempt, or disable tempo match. Preview, then explicitly Run reviewed mix once. Tempo matching is bounded to ±16%, uses nominal/estimated BPM and an estimated outgoing grid; neither phase lock nor key-lock is guaranteed. Unknown/out-of-range required sync is refused. Existing per-track consent and all-deck crossfader ownership are unchanged.
+
+All new settings and pad effects are local host controls, not new agent or Commons capabilities. Stop all, Esc, pagehide and event termination remain global cancellation boundaries. No provider, media fetching, model or VR hardware changes.
 
 ## Beyond two decks
 
