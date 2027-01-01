@@ -43,7 +43,10 @@ export async function scanFolder(source,{signal,progress=()=>{}}={}) {
     const ref=await fingerprint(bytes.encode(JSON.stringify([relative,size,modified])))
     ensure(signal)
     if(result.has(ref)){skipped++;return}
-    const parts=filename.replace(ext,'').split(/\s+-\s+/)
+    // Common local archive exports append a short hash to avoid collisions.
+    // Strip it only from the displayed title/search hint, never from the
+    // filename/locator, and never treat this partial string as evidence.
+    const parts=filename.replace(ext,'').replace(/\s+\[[0-9a-f]{12}\]$/i,'').split(/\s+-\s+/)
     const artist=parts.length>1 ? scalar(parts.shift(),80) : ''
     const title=scalar(parts.join(' - '))||'Untitled'
     result.set(ref,{ref,filename,size,modified,title,artist,handle,file:handle?null:file,

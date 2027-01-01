@@ -7,3 +7,5 @@ Independent source review also found inconsistent catalog aliases and a failed i
 Scope: public source, synthetic fixtures and an isolated local test workspace. No private audio, catalog, filenames, account identifiers, external repository modifications, authorized-service media fetching or remote transport. Agent roles are local scripts, not model connectivity. Venue and resource limits are browser-local; headset/device latency, native Home integration, direct Suno streaming and aggregate peak RAM remain unqualified. Test evidence for the exact candidate is recorded in GitHub Actions and the PR, not inferred from this document.
 
 End Event and pagehide share the global cancellation path; queue-release receipts are not proof that already-sent audio never reached output. Retained PCM accounting excludes worklet copies, decoder allocations and recordings.
+
+Archive export filename suffixes of the form ` [12 hexadecimal digits]` are treated only as display/search hints; full filenames and opaque locators are preserved and the suffix is never accepted as identity evidence.

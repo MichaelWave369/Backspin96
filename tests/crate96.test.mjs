@@ -117,3 +117,12 @@ test('catalog refuses conflicting version, identity, membership and fingerprint 
  }
  assert.equal(parseCatalog(JSON.stringify({...base,songs:[{...song,provider_id:'one',bpm:12}]})).songs[0].bpm,null)
 })
+
+test('archive filename hash suffix is only a title hint, not recording identity',async()=>{
+ const suffix=' [abcdef012345]'; const f=file(5,{name:'Fictional cut'+suffix+'.mp3'})
+ const {rows}=await scanFolder([f]);const r=[...rows.values()][0]
+ assert.equal(r.title,'Fictional cut');assert.equal(r.filename,f.name);assert.equal(r.sha256,'')
+ const c=parseCatalog(JSON.stringify({format:'suno-private-catalog/1',songs:[{id:'a',title:'Fictional cut',sha256:'abcdef012345'+'0'.repeat(52)}],albums:[],playlists:[]}))
+ assert.deepEqual(catalogMatches(rows.values())(c.songs[0]),{status:'Title candidate',count:1})
+ assert.equal((await catalogFile(r)).name,f.name)
+})

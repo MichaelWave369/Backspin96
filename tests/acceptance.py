@@ -135,7 +135,7 @@ def check(engine, url):
         click('#chooseFolder')
         expect(at('#crateMsg')).to_contain_text('denied')
         pulse=fixture()
-        files=[dict(pulse, name=f'Test bench - Signal {n:03}.wav') for n in range(1,13)]
+        files=[dict(pulse, name=f'Test bench - Signal {n:03} [abcdef012345].wav') for n in range(1,13)]
         start=time.monotonic()
         feed('#chooseFiles', files)
         expect(at('#crateMsg')).to_contain_text('12 tracks indexed')
