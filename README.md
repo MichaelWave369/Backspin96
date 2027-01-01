@@ -39,6 +39,8 @@ On Windows, use `py -3 -m http.server 8096 --bind 127.0.0.1 --directory dist`. O
 
 ## Engineering record
 
+- [Operation Infinite Rave369 RC2 evidence, limits and rollback](docs/INFINITE_RAVE369_RC2.md)
+
 - [Capabilities, release ledger and hardware test checklist](docs/VERIFICATION.md)
 - [Source audit, license scope, migration and rollback](docs/ORIGINS.md) · [Source manifest](PROVENANCE.json)
 - [Signal path, media handling and dependency review](docs/ARCHITECTURE.md)
