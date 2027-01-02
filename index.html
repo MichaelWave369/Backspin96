@@ -31,8 +31,8 @@
 <section id="panels" hidden></section>
 <div id="cinemaEntry"><button type="button" id="cinemaToggle" aria-expanded="false" aria-controls="cinemaDeck">CinemaDeck96 · VJ preview</button></div>
 <section id="cinemaDeck" aria-labelledby="cinemaTitle" hidden>
- <div class="cinema-heading"><div><p>VISUAL STATION / R03 PERFORM</p><h2 id="cinemaTitle">CINEMADECK<em>96</em></h2></div><span>LOCAL HOST · MUTED</span></div>
- <p class="cinema-intro">Choose local footage or stills. Preview independently of the audio decks. Cut, blend and cue visuals independently. No capture, rendering or beat sync yet.</p>
+ <div class="cinema-heading"><div><p>VISUAL STATION / R04 BEAT-DRIVEN</p><h2 id="cinemaTitle">CINEMADECK<em>96</em></h2></div><span>LOCAL HOST · MUTED</span></div>
+ <p class="cinema-intro">Choose local footage or stills. Preview independently of the audio decks. Cut, blend and cue visuals independently. Optional estimated timing cuts; no capture or rendering yet.</p>
  <div class="cinema-grid">
   <section class="cinema-channel" data-visual-deck="VA" data-state="EMPTY" aria-labelledby="cinema-VA">
    <h3 id="cinema-VA">VA <span>VISUAL SOURCE</span></h3>
@@ -87,6 +87,15 @@
     <label>Program tint <select id="cinemaEffect" disabled><option value="neutral">Neutral</option><option value="warm">Warm</option><option value="cool">Cool</option></select></label>
     <label><input type="checkbox" id="cinemaLink" disabled> Follow logical audio crossfader (read-only)</label>
    </div>
+   <section id="cinemaTiming" class="cinema-transport" aria-label="Estimated visual timing">
+    <h3>Timing <span>ESTIMATE ONLY</span></h3>
+    <label>Audio reference <select id="cinemaTimingDeck" disabled><option>A</option><option>B</option></select></label>
+    <label>Quantize cut <select id="cinemaTimingMode" disabled><option value="beat">Next eligible beat</option><option value="bar">Next eligible 4-beat bar</option><option value="cue">Stored audio cue</option></select></label>
+    <label>Audio cue <select id="cinemaTimingCue" disabled><option value="0">1</option><option value="1">2</option><option value="2">3</option><option value="3">4</option></select></label>
+    <label>Visual cut destination <select id="cinemaTimingTarget" disabled><option>VA</option><option>VB</option></select></label>
+    <div class="cinema-buttons"><button type="button" id="cinemaTimingPropose" disabled>Propose cut</button><button type="button" id="cinemaTimingArm" disabled>Arm exact cut</button><button type="button" id="cinemaTimingCancel" disabled>Cancel cut</button></div>
+    <p id="cinemaTimingStatus" role="status">WAIT_CLOCK</p><output id="cinemaTimingDetail"></output>
+   </section>
   </section>
  </div>
 </section>
