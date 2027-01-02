@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#0d0e11">
 <meta name="description" content="A local-first, hands-on DJ booth. Mix vinyl, cut loops, battle and share the decks with scripted DJs.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>BACKSPIN96 · The Infinite Rave</title>
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="booth.css">
 <script type="module" src="src/app.js"></script>
@@ -29,6 +29,43 @@
 </div></header>
 <main>
 <section id="panels" hidden></section>
+<div id="cinemaEntry"><button type="button" id="cinemaToggle" aria-expanded="false" aria-controls="cinemaDeck">CinemaDeck96 · VJ preview</button></div>
+<section id="cinemaDeck" aria-labelledby="cinemaTitle" hidden>
+ <div class="cinema-heading"><div><p>VISUAL STATION / R02 FIRST LIGHT</p><h2 id="cinemaTitle">CINEMADECK<em>96</em></h2></div><span>LOCAL HOST · MUTED</span></div>
+ <p class="cinema-intro">Choose local footage or stills. Preview independently of the audio decks. No capture, rendering, fade or sync yet.</p>
+ <div class="cinema-grid">
+  <section class="cinema-channel" data-visual-deck="VA" data-state="EMPTY" aria-labelledby="cinema-VA">
+   <h3 id="cinema-VA">VA <span>VISUAL SOURCE</span></h3>
+   <div class="cinema-monitor" data-visual-monitor></div>
+   <p role="status" data-visual-status>No source selected</p><p data-visual-meta>No decoded metadata</p>
+   <div class="cinema-buttons">
+    <button type="button" data-visual="pick" aria-label="Choose local VA source">Choose file</button>
+    <button type="button" data-visual="unload" disabled>Release</button>
+    <button type="button" data-visual="play" disabled>Play preview</button>
+    <button type="button" data-visual="pause" disabled>Pause preview</button>
+    <button type="button" data-visual="program" aria-pressed="false" disabled>Preview on program</button>
+   </div>
+  </section>
+  <section class="cinema-channel" data-visual-deck="VB" data-state="EMPTY" aria-labelledby="cinema-VB">
+   <h3 id="cinema-VB">VB <span>VISUAL SOURCE</span></h3>
+   <div class="cinema-monitor" data-visual-monitor></div>
+   <p role="status" data-visual-status>No source selected</p><p data-visual-meta>No decoded metadata</p>
+   <div class="cinema-buttons">
+    <button type="button" data-visual="pick" aria-label="Choose local VB source">Choose file</button>
+    <button type="button" data-visual="unload" disabled>Release</button>
+    <button type="button" data-visual="play" disabled>Play preview</button>
+    <button type="button" data-visual="pause" disabled>Pause preview</button>
+    <button type="button" data-visual="program" aria-pressed="false" disabled>Preview on program</button>
+   </div>
+  </section>
+  <section class="cinema-program" aria-labelledby="cinemaProgramTitle">
+   <h3 id="cinemaProgramTitle">PROGRAM <span>MONITOR ONLY</span></h3>
+   <canvas width="960" height="540" aria-label="Selected local program preview" role="img"></canvas>
+   <p id="cinemaProgramStatus" role="status">Program: no ready source selected</p>
+  </section>
+ </div>
+</section>
+
 <div id="cabinet">
 <section id="A" class="deck left" aria-label="Deck A"></section>
 <section id="mixer" aria-label="Mixer"></section>
