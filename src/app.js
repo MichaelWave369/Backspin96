@@ -1,3 +1,4 @@
+import {installCinemaDeck} from './cinemadeck/preview-ui.js'
 import {installPerformanceControls} from './performance-controls.js'
 import {installPhraseLab} from './phrase-ui.js'
 import {logicalCross,physicalCross} from './crossfader-ui.js'
@@ -121,6 +122,7 @@ ui=installPanels({s,m,crate,options,prefs,pick,save,notice,enable,guard,paint,st
 const library=installLibrary({crate,m,s,actions,enable,notice,paint,ui,save,stop})
 performanceControls=installPerformanceControls({s,m,actions,enable,paint,notice})
 phraseLab=installPhraseLab({s,m,notice,paint})
+const cinema=installCinemaDeck({allowed:()=>s.human==='host'})
 // An activation that began before a stop must not restart a deck on release.
 let pointerEpoch,spaceEpoch
 document.addEventListener('pointerdown',()=>{pointerEpoch=actions.capture()},true)
@@ -142,11 +144,13 @@ document.addEventListener('click',e=>{
 // A role, approval, or event scope roundtrip must not resurrect a pending
 // activation. This invalidates review/async authority without pausing decks.
 function scopeChange(){
+  cinema.clear()
   s.transitionRevision++;actions.invalidate();pending=0
   if(s.replay)s.replay=null
   performanceControls?.clear('Scope changed. Preview or select again.');phraseLab?.clear();library.cancel();clearManual();paint()
 }
 function stop(){
+  cinema.clear()
   performanceControls?.clear(`All pending performance controls cancelled.`);library.cancel()
   actions.invalidate();pending=0;phraseLab?.clear();paint()
   clearManual()
@@ -281,7 +285,7 @@ function render(t){
    $('#handoff').disabled=!!(s.agent.active||s.replay||s.human!=='host')
    $('#handoff span').textContent=s.agent.active?'Mixing…':'Mix to '+target()
    $('#override').disabled=!(pending||s.agent.active||s.replay||s.human==='guest'||s.transfer||s.battleActive||s.live||Object.values(m.decks).some(d=>d.owner==='guest'||d.playing))
-   ui.update();performanceControls?.refresh();phraseLab?.refresh()
+   ui.update();performanceControls?.refresh();phraseLab?.refresh();cinema.refresh()
  }
  if(t-last<(options.reduced?140:28))return
  last=t
