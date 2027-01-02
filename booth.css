@@ -509,3 +509,10 @@ body.mirror #cinemaDeck .cinema-grid{grid-template-areas:"vb program va"}
 @media(max-width:430px){#cinemaDeck .cinema-grid,body.mirror #cinemaDeck .cinema-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"program" "va" "vb"}}
 @media(prefers-reduced-motion:reduce){#cinemaDeck button{transition:none;transform:none}}
 body.reduced #cinemaDeck button{transition:none;transform:none}
+
+#cinemaDeck .cinema-transport{display:grid;gap:7px;margin-top:10px;font: .76rem/1.45 var(--mono);color:#e5d5f8;min-width:0}
+#cinemaDeck .cinema-transport label{display:grid;gap:4px;min-width:0}
+#cinemaDeck .cinema-transport select{min-height:44px;width:100%;max-width:100%}
+#cinemaDeck input[type=range]{width:100%;height:44px;background:linear-gradient(#4c4259,#4c4259) center/100% 5px no-repeat}
+#cinemaDeck .cinema-transport output{overflow-wrap:anywhere}
+#cinemaDeck #cinemaLink{width:24px;height:24px}

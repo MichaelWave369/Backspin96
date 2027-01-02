@@ -11,7 +11,7 @@ def png(width=32,height=18,color=(220,40,30)):
 
 def visual(engine,url):
     with engine.launch() as browser:
-        p=browser.new_page(viewport={'width':1280,'height':900},reduced_motion='reduce')
+        p=browser.new_page(viewport={'width':1280,'height':900},reduced_motion='reduce',has_touch=True)
         p.set_default_timeout(16000)
         faults=[];remote=[];groups=[]
         p.on('pageerror',lambda e:faults.append(str(e)))
@@ -43,6 +43,39 @@ def visual(engine,url):
         assert p.evaluate('visualUrls.size')==2
         assert 'private-name-not-exported' not in q('#cinemaDeck').inner_text()
         group('opt-in, both still decodes, exact program pixels and opaque source labels')
+        # R03: original stills permit exact compositing checks on every engine.
+        audio_cross=q('input[data-param=cross]')
+        initial_cross=audio_cross.input_value()
+        def set_range(locator,value,event='input'):
+            locator.evaluate("(el,[v,event])=>{el.value=String(v);el.dispatchEvent(new Event(event,{bubbles:true}))}",[value,event])
+        assert not q('#cinemaLink').is_checked()
+        deck('VA').locator('[data-visual=program]').click()
+        q('#cinemaCross').focus();p.keyboard.press('ArrowRight')
+        expect(q('#cinemaCross')).to_have_value('-0.99')
+        set_range(q('#cinemaCross'),0)
+        blend=pixel();assert all(abs(a-b)<=1 for a,b in zip(blend,[120,125,50,255])),blend
+        q('#cinemaEffect').select_option('warm')
+        warm=pixel();assert warm[0]>blend[0] and warm[1]<blend[1] and warm[2]<blend[2],warm
+        q('#cinemaEffect').select_option('cool');cool=pixel();assert cool[0]<blend[0] and cool[1]>blend[1] and cool[2]>blend[2],cool
+        q('#cinemaEffect').select_option('neutral');assert pixel()==blend
+        if engine.name=='chromium':
+            deck('VA').locator('[data-visual=program]').tap()
+        else:deck('VA').locator('[data-visual=program]').click()
+        assert pixel()==[220,40,30,255]
+        q('#cinemaFadeMs').select_option('1000')
+        q('[data-cinema-fade=VB]').click()
+        p.wait_for_function("()=>{const v=+document.querySelector('#cinemaCross').value;return v>-.8&&v<.8}")
+        expect(q('#cinemaCross')).to_have_value('1');assert pixel()==[20,210,70,255]
+        assert audio_cross.input_value()==initial_cross and q('#audioState').inner_text()==audio_before
+        set_range(audio_cross,-1);assert pixel()==[20,210,70,255]
+        q('#cinemaLink').check();assert pixel()==[220,40,30,255]
+        q('#mixHamster').click();expect(audio_cross).to_have_value('1');assert pixel()==[220,40,30,255]
+        set_range(audio_cross,-1);expect(q('#cinemaCross')).to_have_value('1');assert pixel()==[20,210,70,255]
+        q('#cinemaLink').uncheck();q('#mixHamster').click()
+        set_range(audio_cross,float(initial_cross));assert pixel()==[20,210,70,255]
+        assert q('#audioState').inner_text()==audio_before
+        group('R03 keyboard, real compositing/tints, bounded fade, explicit logical hamster link, visual-only')
+
         choose('VA',{'name':'bad.svg','mimeType':'image/svg+xml','buffer':b'<svg/>'})
         state('VA','TYPE_UNSUPPORTED');assert p.evaluate('visualUrls.size')==1
         choose('VA',{'name':'oversize.png','mimeType':'image/png','buffer':b'x'*(8*1024*1024+1)})
@@ -83,6 +116,26 @@ def visual(engine,url):
             assert video.evaluate('v=>v.paused&&v.muted&&v.volume===0')
             assert pixel()[3]==255 and pixel()[:3]!=[11,13,16]
             group('actual video metadata, advancing decoded program pixels and muted play/pause')
+            def seek_to(t):
+                set_range(deck('VA').locator('[data-seek]'),t,'change')
+                p.wait_for_function("""t=>{const d=document.querySelector('[data-visual-deck=VA]'),v=d.querySelector('video');return !v.seeking&&Math.abs(v.currentTime-t)<.16&&d.querySelector('[data-time]').textContent.includes('Readback')}""",arg=t)
+            seek_to(.4)
+            deck('VA').locator('[data-transport=cue]').click()
+            deck('VA').locator('[data-transport=in]').click()
+            seek_to(1.25);deck('VA').locator('[data-transport=out]').click()
+            deck('VA').locator('[data-transport=recall]').click()
+            p.wait_for_function("()=>{const v=document.querySelector('[data-visual-deck=VA] video');return !v.seeking&&Math.abs(v.currentTime-.4)<.16}")
+            deck('VA').locator('[data-transport=loop]').click()
+            expect(deck('VA').locator('[data-transport=loop]')).to_have_attribute('aria-pressed','true')
+            deck('VA').locator('[data-visual=play]').click();state('VA','PLAYING')
+            p.wait_for_function("()=>document.querySelector('[data-visual-deck=VA] video').currentTime>1.05")
+            p.wait_for_function("()=>{const v=document.querySelector('[data-visual-deck=VA] video');return !v.paused&&v.currentTime>=.38&&v.currentTime<.8}")
+            deck('VA').locator('[data-visual=pause]').click();state('VA','PAUSED')
+            assert video.evaluate('v=>v.paused&&v.muted&&v.volume===0')
+            deck('VA').locator('[data-transport=loop]').click()
+            expect(deck('VA').locator('[data-transport=loop]')).to_have_attribute('aria-pressed','false')
+            group('R03 actual seek readback, cue recall, bounded loop wrap and muted video')
+
             choose('VB',card);state('VB','READY')
             deck('VA').locator('[data-visual=play]').click();state('VA','PLAYING')
             deck('VB').locator('[data-visual=play]').click();state('VB','PLAYING');state('VA','PAUSED')
@@ -103,6 +156,10 @@ def visual(engine,url):
         choose('VB',{'name':'synthetic.png','mimeType':'image/png','buffer':png(color=(20,210,70))});state('VB','READY')
         deck('VA').locator('[data-visual=program]').click()
         visibility_audio=q('#audioState').inner_text()
+        q('#cinemaFadeMs').select_option('5000')
+        q('[data-cinema-fade=VB]').click()
+        p.wait_for_function("()=>+document.querySelector('#cinemaCross').value>-.99")
+
         p.evaluate("()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'))}")
         state('VA','RELEASED');state('VB','RELEASED')
         assert p.evaluate('visualUrls.size')==0
@@ -113,6 +170,11 @@ def visual(engine,url):
         assert restored==[False,False],restored
         assert p.evaluate('visualUrls.size')==0
         assert q('#cinemaDeck video,#cinemaDeck img').count()==0 and pixel()==[11,13,16,255]
+        assert not q('#cinemaLink').is_checked()
+        assert q('#cinemaCross').is_disabled()
+        p.wait_for_timeout(100)
+        assert pixel()==[11,13,16,255] and p.evaluate('visualUrls.size')==0
+
         assert q('#audioState').inner_text()==visibility_audio
         choose('VA',{'name':'synthetic.png','mimeType':'image/png','buffer':png()});state('VA','READY')
         assert p.evaluate('visualUrls.size')==1
@@ -133,6 +195,10 @@ def visual(engine,url):
         q('button[data-dialog=settings]').click();q('[data-action=userguest]').click();q('#close').click()
         expect(q('#cinemaDeck')).to_be_hidden();expect(q('#cinemaToggle')).to_be_disabled()
         assert p.evaluate('visualUrls.size')==0
+        # A synthetic click/input on hidden guest controls is still inert.
+        p.evaluate("""()=>{const f=document.querySelector('#cinemaCross');f.value='0';f.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('[data-cinema-fade=VB]').dispatchEvent(new MouseEvent('click',{bubbles:true}));document.querySelector('[data-visual-deck=VA] [data-visual=pick]').dispatchEvent(new MouseEvent('click',{bubbles:true}))}""")
+        assert q('#cinemaDeck video,#cinemaDeck img,#cinemaDeck input[type=file]').count()==0
+        assert p.evaluate('visualUrls.size')==0 and pixel()==[11,13,16,255]
         q('#override').click();expect(q('#cinemaToggle')).to_be_enabled()
         assert q('#audioState').inner_text()==audio_before
         group('guest refusal, role revocation and unchanged audio enable state')
