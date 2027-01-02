@@ -122,7 +122,7 @@ ui=installPanels({s,m,crate,options,prefs,pick,save,notice,enable,guard,paint,st
 const library=installLibrary({crate,m,s,actions,enable,notice,paint,ui,save,stop})
 performanceControls=installPerformanceControls({s,m,actions,enable,paint,notice})
 phraseLab=installPhraseLab({s,m,notice,paint})
-const cinema=installCinemaDeck({allowed:()=>s.human==='host'})
+const cinema=installCinemaDeck({allowed:()=>s.human==='host',readAudioCross:()=>m.cross})
 // An activation that began before a stop must not restart a deck on release.
 let pointerEpoch,spaceEpoch
 document.addEventListener('pointerdown',()=>{pointerEpoch=actions.capture()},true)
@@ -263,7 +263,7 @@ document.addEventListener('keydown',guard(async e=>{
  if(e.key.toLowerCase()==='x'&&!e.target.matches('input,select,textarea,[contenteditable]')){
    $('#override').click();return
  }
- if(modal.open||manualDialog.open||library.modal.open)return
+ if(modal.open||manualDialog.open||library.modal.open||e.target.closest('#cinemaDeck'))return
  if(e.target.matches('input,select,textarea,[contenteditable]'))return
  const key=e.key.toLowerCase()
  if(key==='?' )return ui.show('keys')
@@ -276,6 +276,7 @@ document.addEventListener('keydown',guard(async e=>{
 let last=0
 function render(t){
  requestAnimationFrame(render)
+ cinema.tick(t)
  if(dirty) {
    dirty=false
    refresh(m)
