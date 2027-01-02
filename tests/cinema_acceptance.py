@@ -96,6 +96,27 @@ def visual(engine,url):
             choose('VB',{'name':'invalid.mp4','mimeType':'video/mp4','buffer':b'not a video'})
             p.wait_for_function("""()=>['CODEC_UNSUPPORTED','DECODE_ERROR'].includes(document.querySelector('[data-visual-deck=VB]').dataset.state)""")
         group('unsupported codec/invalid container refusal')
+        # Exercise the visibility handler deterministically in the headless browser.
+        # The existing decoded media must be released; visibility restoration only
+        # restores fresh picker controls, never sources or playback.
+        choose('VA',{'name':'synthetic.png','mimeType':'image/png','buffer':png()});state('VA','READY')
+        choose('VB',{'name':'synthetic.png','mimeType':'image/png','buffer':png(color=(20,210,70))});state('VB','READY')
+        deck('VA').locator('[data-visual=program]').click()
+        visibility_audio=q('#audioState').inner_text()
+        p.evaluate("()=>{Object.defineProperty(document,'hidden',{configurable:true,value:true});document.dispatchEvent(new Event('visibilitychange'))}")
+        state('VA','RELEASED');state('VB','RELEASED')
+        assert p.evaluate('visualUrls.size')==0
+        assert q('#cinemaDeck video,#cinemaDeck img').count()==0
+        assert deck('VA').locator('[data-visual=pick]').is_disabled()
+        assert deck('VB').locator('[data-visual=pick]').is_disabled()
+        restored=p.evaluate("""()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));return ['VA','VB'].map(id=>document.querySelector('[data-visual-deck='+id+'] [data-visual=pick]').disabled)}""")
+        assert restored==[False,False],restored
+        assert p.evaluate('visualUrls.size')==0
+        assert q('#cinemaDeck video,#cinemaDeck img').count()==0 and pixel()==[11,13,16,255]
+        assert q('#audioState').inner_text()==visibility_audio
+        choose('VA',{'name':'synthetic.png','mimeType':'image/png','buffer':png()});state('VA','READY')
+        assert p.evaluate('visualUrls.size')==1
+        group('hidden releases, visible fresh picker restoration, no media resurrection or audio change')
         q('#stop').click();state('VA','RELEASED');state('VB','RELEASED')
         assert p.evaluate('visualUrls.size')==0
         assert q('#cinemaDeck video').count()==0 and q('#cinemaDeck img').count()==0

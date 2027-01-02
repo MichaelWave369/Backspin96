@@ -170,7 +170,7 @@ export function installCinemaDeck({allowed}){
   if(op==='pause')pause(d)
   if(op==='program'&&hasPreview(d)){program=d.id;for(const x of Object.values(slots))render(x,x.state);paintProgram()}
  })
- document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();else refresh()})
  clearProgram();refresh()
  return {clear,refresh}
 }
