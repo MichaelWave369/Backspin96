@@ -1,4 +1,5 @@
 import {installCinemaDeck} from './cinemadeck/preview-ui.js'
+import {createTimingReader} from './cinemadeck/timing.js'
 import {installPerformanceControls} from './performance-controls.js'
 import {installPhraseLab} from './phrase-ui.js'
 import {logicalCross,physicalCross} from './crossfader-ui.js'
@@ -122,7 +123,7 @@ ui=installPanels({s,m,crate,options,prefs,pick,save,notice,enable,guard,paint,st
 const library=installLibrary({crate,m,s,actions,enable,notice,paint,ui,save,stop})
 performanceControls=installPerformanceControls({s,m,actions,enable,paint,notice})
 phraseLab=installPhraseLab({s,m,notice,paint})
-const cinema=installCinemaDeck({allowed:()=>s.human==='host',readAudioCross:()=>m.cross})
+const cinema=installCinemaDeck({allowed:()=>s.human==='host',readAudioCross:()=>m.cross,readTiming:createTimingReader(s,m)})
 // An activation that began before a stop must not restart a deck on release.
 let pointerEpoch,spaceEpoch
 document.addEventListener('pointerdown',()=>{pointerEpoch=actions.capture()},true)

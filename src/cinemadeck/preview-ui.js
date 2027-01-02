@@ -1,5 +1,7 @@
 import {admitVisual,dimensionsAllowed,durationAllowed,inspectStillHeader,HEADER_BYTES,VISUAL_MIME} from './preview-policy.js'
 
+import {installTiming} from './timing-ui.js'
+
 const ids=['VA','VB'], labels={
  EMPTY:'No source selected', PICKING:'Choose one local image or video', LOADING:'Probing local source',
  READY:'Decoded preview ready', STARTING:'Starting muted preview', PLAYING:'Muted preview playing', PAUSED:'Preview paused',
@@ -10,7 +12,7 @@ const ids=['VA','VB'], labels={
  PLAY_REFUSED:'Browser refused video playback', HOST_REQUIRED:'Host control required', RELEASED:'Preview released'
 }
 const CAP=12_000
-export function installCinemaDeck({allowed,readAudioCross=()=>null}){
+export function installCinemaDeck({allowed,readAudioCross=()=>null,readTiming=()=>null}){
  const panel=document.querySelector('#cinemaDeck'),toggle=document.querySelector('#cinemaToggle')
  const canvas=panel.querySelector('canvas');let ctx=null,blendCanvas=null,blendCtx=null
  try{ctx=canvas.getContext('2d',{alpha:false})}catch{}
@@ -18,7 +20,7 @@ export function installCinemaDeck({allowed,readAudioCross=()=>null}){
  function discardBlend(){if(blendCanvas){blendCanvas.width=0;blendCanvas.height=0};blendCanvas=null;blendCtx=null}
  const out=panel.querySelector('#cinemaProgramStatus')
  const slots=Object.fromEntries(ids.map(id=>{const el=panel.querySelector('[data-visual-deck="'+id+'"]');return [id,{id,el,gen:0,state:'EMPTY',bytes:0,media:null,picker:null,url:null,timer:null,playTimer:null,playGen:0,seek:null,cue:null,inPoint:null,outPoint:null,loop:false,note:''}]}))
- let open=false,program=null,cross=-1,fade=null,linked=false,preset='neutral'
+ let open=false,program=null,cross=-1,fade=null,linked=false,preset='neutral',timing=null
  const fader=panel.querySelector('#cinemaCross'),link=panel.querySelector('#cinemaLink'),effect=panel.querySelector('#cinemaEffect'),fadeMs=panel.querySelector('#cinemaFadeMs')
  const tints={neutral:null,warm:'rgba(255,120,30,0.16)',cool:'rgba(30,160,255,0.16)'}
  const validCross=v=>typeof v==='number'&&Number.isFinite(v)&&v>=-1&&v<=1
@@ -49,7 +51,7 @@ export function installCinemaDeck({allowed,readAudioCross=()=>null}){
    ctx.globalAlpha=(cross+1)/2;ctx.drawImage(blendCanvas,0,0);ctx.globalAlpha=1
   }else if(!draw(slots[program],1)){show('Program: waiting for decoded frame');return}
   if(tints[preset]){ctx.fillStyle=tints[preset];ctx.fillRect(0,0,canvas.width,canvas.height)}
-  show(program==='MIX'?'Program blend: '+Math.round((cross+1)*50)+'% VB':'Program preview: '+program+' / '+labels[slots[program].state])
+  show(program==='MIX'?'Program blend: '+Math.round((cross+1)*50)+'% VB':'Program preview: '+program+' / '+labels[slots[program].state]);return true
  }
  function mixerControls(){
   const ok=host()&&!!ctx,duo=both()&&!!blendCtx
@@ -65,7 +67,7 @@ export function installCinemaDeck({allowed,readAudioCross=()=>null}){
   if(v===-1&&!hasPreview(slots.VA)||v===1&&!hasPreview(slots.VB))return false
   cross=v;program=v===-1?'VA':v===1?'VB':'MIX';return true
  }
- function mixRender(){for(const d of Object.values(slots))render(d,d.state);mixerControls();paintProgram()}
+ function mixRender(){for(const d of Object.values(slots))render(d,d.state);mixerControls();return paintProgram()}
  function cancelMix(){fade=null;linked=false}
  function updateTransport(d){
   const ready=videoReady(d),m=ready?d.media:null,ok=host()&&ready&&!d.seek&&!m.seeking
@@ -112,8 +114,8 @@ export function installCinemaDeck({allowed,readAudioCross=()=>null}){
   if(d.url){URL.revokeObjectURL(d.url);d.url=null}
   d.bytes=0;d.meta=''
  }
- function release(d,state='RELEASED'){cancelMix();if(blendCtx){blendCtx.fillStyle='#0b0d10';blendCtx.fillRect(0,0,canvas.width,canvas.height)}detach(d);if(program===d.id||program==='MIX')program=null;render(d,state);paintProgram()}
- function clear(){if(blendCtx){blendCtx.fillStyle='#0b0d10';blendCtx.fillRect(0,0,canvas.width,canvas.height)}cancelMix();preset='neutral';cross=-1;for(const d of Object.values(slots))release(d);program=null;mixRender()}
+ function release(d,state='RELEASED'){timing?.invalidate('MEDIA_CHANGED');cancelMix();if(blendCtx){blendCtx.fillStyle='#0b0d10';blendCtx.fillRect(0,0,canvas.width,canvas.height)}detach(d);if(program===d.id||program==='MIX')program=null;render(d,state);paintProgram()}
+ function clear(reason='VISUAL_SCOPE_CLEARED'){if(blendCtx){blendCtx.fillStyle='#0b0d10';blendCtx.fillRect(0,0,canvas.width,canvas.height)}cancelMix();preset='neutral';cross=-1;for(const d of Object.values(slots))release(d);program=null;mixRender();timing?.clear(reason)}
  function refresh(){
   toggle.disabled=!allowed()
   if(open&&!host()){clear();discardBlend();open=false;panel.hidden=true;toggle.setAttribute('aria-expanded','false')}
@@ -306,8 +308,23 @@ export function installCinemaDeck({allowed,readAudioCross=()=>null}){
    if(videoReady(d))updateTransport(d)
   }
   if(repaint)paintProgram()
+  timing?.step()
  }
- document.addEventListener('visibilitychange',()=>{if(document.hidden)clear();else refresh()})
+ function visualToken(id){
+  const d=slots[id],m=d?.media
+  if(!host()||!ctx||linked||fade||!d||!hasPreview(d)||d.seek||program===id||
+    m.tagName==='VIDEO'&&(m.seeking||m.readyState<2))return null
+  return d.gen
+ }
+ function applyTimingCut(id){
+  if(visualToken(id)===null)return false
+  const before=program,previous=cross
+  if(!chooseCross(id==='VA'?-1:1))return false
+  if(mixRender()===true)return true
+  program=before;cross=previous;mixRender();return false
+ }
+ timing=installTiming({panel,host,read:readTiming,visualToken,applyCut:applyTimingCut})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)clear('BACKGROUND');else refresh()})
  clearProgram();refresh()
  return {clear,refresh,tick}
 }
